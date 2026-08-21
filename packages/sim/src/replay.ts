@@ -1,23 +1,24 @@
 import { CONFIG_VERSION, LIMITS } from "./constants.js";
 import { hashString } from "./rng.js";
-import { createSim, distance, press, release, scoreOf, step, type DeathCause } from "./sim.js";
+import { createSim, distance, release, scoreOf, step, type DeathCause } from "./sim.js";
 
 /**
- * A replay is just the frames on which the button changed state.
+ * A replay is the frames the player LET GO on. Nothing else.
  *
- * That is the entire input space of the game -- one button -- so a full run
- * compresses to a few hundred integers. The server re-runs it against the same
- * deterministic simulation and derives the score itself; the client's claimed
- * score is only ever a cross-check.
+ * That is the entire input space of the game, so a run compresses to a handful
+ * of integers -- at most one per anchor in the budget. The server re-runs them
+ * against the same deterministic simulation and derives the score itself; the
+ * client's claimed score is only ever a cross-check.
  *
- * `events` is a STRICTLY ASCENDING flat array: even indices are presses, odd
- * indices are releases. Two parallel arrays would let a client submit a press
- * list and a release list of different lengths, which is a shape you then have
- * to validate anyway -- one alternating array makes the invalid case
- * unrepresentable rather than rejected.
+ * `events` is STRICTLY ASCENDING. It used to alternate press and release, until
+ * the hook was made to fire by itself: a press the player cannot influence is
+ * fully determined, so carrying it here would mean the verified format admitted
+ * inputs the game does not offer. Releases alone make that unrepresentable
+ * rather than merely rejected, which is the same principle the single
+ * alternating array was chosen for in the first place.
  *
- * A trailing press with no release is legal: it means the run ended while the
- * player was still holding.
+ * A release on a frame where the player is not latched is inert, not invalid.
+ * It cannot help -- the hook is already off -- so it needs no rejection rule.
  */
 export interface Replay {
   configVersion: number;
@@ -42,7 +43,7 @@ export type ReplayError =
 
 export function validateShape(r: Replay): ReplayError | null {
   if (r.configVersion !== CONFIG_VERSION) return "config-mismatch";
-  if (r.events.length > LIMITS.maxEvents * 2) return "too-many-events";
+  if (r.events.length > LIMITS.maxEvents) return "too-many-events";
   let prev = -1;
   for (const f of r.events) {
     if (!Number.isInteger(f) || f < 0) return "event-out-of-range";
@@ -66,7 +67,7 @@ export function runReplay(r: Replay): RunResult {
     // strictly ascending so at most one can land on a given frame, but the loop
     // is written to drain rather than to assume.
     while (next < r.events.length && r.events[next] === s.frame) {
-      if ((next & 1) === 0) press(s); else release(s);
+      release(s);
       next++;
     }
     step(s);

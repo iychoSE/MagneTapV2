@@ -3,11 +3,12 @@
 A daily grappling-hook course for portrait mobile. You get a fixed budget of
 anchors and one question: **how far can you get with them?**
 
-You fall. You pick an anchor and your line catches it. You swing, and you choose
+You fall. Your line catches the next anchor by itself. You swing, and you choose
 where to let go — and where you let go decides whether you leave with height or
-with distance, because one release cannot buy both.
+with distance, because one release cannot buy both. **That is the only decision
+in the game, and it repeats.**
 
-> **Pick your anchor. Choose your moment. You only get so many.**
+> **The hook fires itself. You only choose where to let go.**
 
 **Nothing is timed.** The world waits while you decide. Everyone plays the same
 course today, and the leaderboard is replay-verified — the server re-runs your
@@ -69,16 +70,30 @@ up rather than what you are paid.
 
 ## The control
 
-> **This section is a proposal, not a measurement.** It needs a prototype in
-> front of a person before it is believed. `DIRECTION.md` lists it as open.
+> **Built and revised against the build, not yet against a person.** Three
+> things in this section were changed by implementing them — see the notes
+> below. It still needs a stranger before it is believed.
 
 **The run is a sequence of untimed choices. Time advances only when you commit
 one.**
 
 | you are | what you see | what you do |
 | --- | --- | --- |
-| **airborne** | your fall drawn ahead of you; the anchors it can reach lit | tap the anchor you want. Time runs forward to the catch. |
-| **latched** | the swing circle, and **the trajectory you would leave on, drawn live** | drag round the arc to move that release point; lift to commit |
+| **airborne** | your flight, and the hook reaching for the next anchor | nothing. It fires by itself. |
+| **latched** | the swing circle, **the trajectory you would leave on**, and **where that trajectory ends** — a ring if you catch, a cross if you die | drag round the arc to move the release point; lift to commit |
+
+**Choosing when to throw was removed after it was built and measured.** At the
+shipped anchor pitch and reach there is almost always exactly one catchable
+anchor, so the tap cost an action and settled nothing. Removing it left one
+decision repeated, which is the sharpest form the thesis can take.
+
+**A release always produces flight.** The hook needs `RELATCH_COOLDOWN` frames to
+re-arm, because without it a release taken near another anchor re-caught on the
+very next frame — the player swapped anchors and bought nothing.
+
+**The drawn flight ends where something actually happens to it.** A fixed-length
+arc showed the shape of the trade but never its outcome, and height against
+distance is not a decision if you cannot see where you land.
 
 Still one thumb. Still the whole screen. Still no buttons, no swipes and no
 second input. What changed is that **the world waits**, so every decision is

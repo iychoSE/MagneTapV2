@@ -9,8 +9,8 @@
  * below is also control-tested, so "obviously correct" has to survive that.
  */
 import {
-  ANCHOR_BUDGET, ANCHOR_SPACING, LATCH_RANGE, SWING_OMEGA,
-  anchorAt, anchorsLeft, ballisticStep, createSim, press, projectRelease, release, step,
+  ANCHOR_BUDGET, ANCHOR_SPACING, LATCH_RANGE, RELATCH_COOLDOWN, SWING_OMEGA,
+  anchorAt, anchorsLeft, ballisticStep, createSim, projectRelease, release, step,
 } from "../packages/sim/dist/index.js";
 import { playWithBot } from "./lib/bot.mjs";
 
@@ -52,7 +52,6 @@ console.log("verify:swing\n");
   let checked = 0, wrong = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const s = createSim(seed * 7919);
-    press(s);
     for (let i = 0; i < 3000 && !s.dead; i++) {
       const wasLatched = s.latched;
       const vxBefore = s.vx, vyBefore = s.vy;
@@ -110,7 +109,6 @@ console.log("verify:swing\n");
 // ---------------------------------------------------------------------------
 {
   const s = createSim(0xabcdef);
-  press(s);
   while (!s.latched && !s.dead) step(s);
   const first = s.anchorIndex;
   if (first < 0) {
@@ -121,7 +119,6 @@ console.log("verify:swing\n");
       fail("a released anchor is spent", `index ${first} not recorded`);
     } else {
       // Immediately holding again must not re-grab the same anchor.
-      press(s);
       let regrabbed = false;
       for (let i = 0; i < 60 && !s.dead; i++) { step(s); if (s.latched && s.anchorIndex === first) regrabbed = true; }
       if (regrabbed) fail("a released anchor is spent", `re-latched index ${first}`);
@@ -161,7 +158,6 @@ console.log("verify:swing\n");
 {
   // Swing up to a latch, then compare a projection against reality.
   const s = createSim(0x51EED);
-  press(s);
   while (!s.dead && !s.latched) step(s);
   for (let i = 0; i < 40; i++) step(s);      // swing a while, so uy is interesting
 
@@ -204,8 +200,7 @@ console.log("verify:swing\n");
     // amount -- and confirm the equality above would have gone red.
     {
       const s2 = createSim(0x51EED);
-      press(s2);
-      while (!s2.dead && !s2.latched) step(s2);
+          while (!s2.dead && !s2.latched) step(s2);
       for (let i = 0; i < 40; i++) step(s2);
       const good = projectRelease(s2, 60);
 
@@ -232,7 +227,6 @@ console.log("verify:swing\n");
 // ---------------------------------------------------------------------------
 {
   const s = createSim(0xA11CE);
-  press(s);
   while (!s.dead && !s.latched) step(s);
 
   // Sample release points around one revolution, recording peak height gained
@@ -240,7 +234,6 @@ console.log("verify:swing\n");
   const samples = [];
   for (let k = 0; k < 60; k++) {
     const probe = createSim(0xA11CE);
-    press(probe);
     while (!probe.dead && !probe.latched) step(probe);
     for (let i = 0; i < k * 5; i++) step(probe);
     if (!probe.latched) continue;
@@ -321,7 +314,7 @@ console.log("verify:swing\n");
     let next = 0;
     while (!played.dead) {
       while (next < events.length && events[next] === played.frame) {
-        if ((next & 1) === 0) press(played); else release(played);
+        release(played);
         next++;
       }
       step(played);
@@ -330,6 +323,70 @@ console.log("verify:swing\n");
     if (left < 0) fail("anchorsLeft floors at zero", `${left}`);
     else if (left === ANCHOR_BUDGET) fail("anchorsLeft actually drains", "still full after a played run");
     else pass("anchorsLeft tracks the budget", `${ANCHOR_BUDGET} -> ${left} over a played run`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 12. A release never snaps straight onto another anchor
+//
+// The game's promise is "let go to fly". When the hook was made to fire by
+// itself, a release taken near another anchor re-caught it on the NEXT FRAME --
+// measured at a flight length of one. The player swapped anchors and bought
+// nothing: no height, no distance, no decision.
+//
+// TWO THINGS THIS CHECK GOT WRONG FIRST, both caught by control-testing it:
+//
+//   It compared the shortest flight against RELATCH_COOLDOWN, so setting the
+//   cooldown to zero made the check PASS. That is asserting the spelling rather
+//   than the property. The bar below is an absolute number: 20 frames is a
+//   sixth of a second, which is the floor for something to read as flight at
+//   all, and it holds whatever the constant is set to.
+//
+//   It also counted a release that killed the player as "zero flight". A fatal
+//   release is a legitimate outcome and not what this guards -- only a re-catch
+//   is. Deaths are now excluded and counted separately.
+//
+//   And it sampled states where the player had ALREADY died while attached.
+//   release() early-returns on a dead sim, so `latched` stayed true and the
+//   sample scored as an instant re-catch with zero flight. That is what made it
+//   report a failure against a cooldown that was working correctly.
+// ---------------------------------------------------------------------------
+{
+  const READS_AS_FLIGHT = 20;   // frames; a sixth of a second at 120Hz
+  let shortest = Infinity;
+  let catches = 0;
+  let deaths = 0;
+
+  for (const seed of [209458, 0xA11CE, 0x51EED, 7]) {
+    for (let k = 4; k < 40; k += 4) {
+      const s = createSim(seed);
+      while (!s.dead && !s.latched) step(s);
+      for (let i = 0; i < k * 6 && !s.dead && s.latched; i++) step(s);
+      // MUST test s.dead too. A player who dies while still attached leaves
+      // latched === true, release() early-returns on a dead sim, and the sample
+      // then reads as an instant re-catch with zero flight -- which is how this
+      // check reported "shortest flight 0" against a working cooldown.
+      if (!s.latched || s.dead) continue;
+      release(s);
+      let flew = 0;
+      while (!s.dead && !s.latched && flew < 900) { step(s); flew++; }
+      if (s.latched) {
+        catches++;
+        if (flew < shortest) shortest = flew;
+      } else {
+        deaths++;
+      }
+    }
+  }
+
+  if (catches < 10) {
+    fail("CONTROL: enough releases end in a catch to test", `${catches} catches, ${deaths} deaths`);
+  } else if (shortest < READS_AS_FLIGHT) {
+    fail("a release never snaps straight onto another anchor",
+      `shortest flight before re-catching was ${shortest} frames, under ${READS_AS_FLIGHT}`);
+  } else {
+    pass("a release never snaps straight onto another anchor",
+      `${catches} catches, shortest flight ${shortest} frames; ${deaths} fatal releases ignored`);
   }
 }
 

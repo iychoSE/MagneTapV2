@@ -8,17 +8,18 @@
  * ---------------------------------------------------------------------------
  * THE INPUT MODEL, AND WHY IT IS SHAPED LIKE THIS
  *
- * The player never races a clock. Both decisions in a run have the same shape:
+ * The player never races a clock, and there is exactly ONE decision in the game:
  *
- *   SCRUB A FUTURE FRAME, SEE THE CONSEQUENCE, COMMIT.
+ *   SCRUB THE ARC, SEE WHERE IT SENDS YOU, LET GO.
  *
- * Airborne, they scrub along the fall to choose WHEN to throw the hook -- which
- * decides which anchor catches. Latched, they scrub around the arc to choose
- * WHEN to let go -- which decides the exit trajectory, and therefore how much
- * height they trade for distance.
+ * The hook fires by itself. Choosing when to throw it was measured and found to
+ * be no choice at all -- at the shipped pitch and reach there is almost always
+ * one catchable anchor -- so it cost an action and settled nothing. Removing it
+ * left the game as a single decision repeated, which is the sharpest form the
+ * thesis can take: the release angle buys height or distance, never both.
  *
  * The player puts a thumb where they want to BE, which is direct manipulation
- * rather than an abstract control, and works identically in both phases.
+ * rather than an abstract control.
  *
  * And it needs no simulation change at all: what is being chosen is an integer
  * frame, which is precisely what a replay already stores. The sim cannot tell a
@@ -32,7 +33,7 @@
  */
 
 const LOOKAHEAD = 420;      // frames of future offered to the scrubber
-const FLIGHT_DRAW = 320;    // frames of exit trajectory drawn
+const FLIGHT_MAX = 900;     // hard cap on the drawn flight; it normally ends sooner
 
 // --- world <-> screen -------------------------------------------------------
 let W = 0, H = 0, DPR = 1;
@@ -66,7 +67,7 @@ let phase = "aim";     // "aim" | "playing" | "over"
 let futures = [];      // scrubbable future samples for the current decision
 let picked = -1;       // index into futures
 let flight = [];       // drawn consequence of the picked frame
-let caught = null;     // anchor that a picked press would catch
+let outcome = null;    // where the chosen release actually ends: catch, die, or open
 
 /** Rebuild the authoritative state from (seed, events). The only source of truth. */
 function rebuild(untilFrame = Infinity) {
@@ -74,7 +75,7 @@ function rebuild(untilFrame = Infinity) {
   let next = 0;
   while (!s.dead && s.frame < untilFrame) {
     while (next < events.length && events[next] === s.frame) {
-      if ((next & 1) === 0) press(s); else release(s);
+      release(s);
       next++;
     }
     if (next >= events.length && s.frame >= untilFrame) break;
@@ -83,21 +84,20 @@ function rebuild(untilFrame = Infinity) {
   return s;
 }
 
-/** Advance the authoritative state to the next decision point. */
+/**
+ * Advance to the next decision, which is always the same one: the player is on
+ * the arc and has to let go. Flight between anchors is not a decision any more,
+ * so it simply plays out.
+ */
 function advanceToDecision() {
   const s = createSim(seed);
   let next = 0;
   while (!s.dead) {
     while (next < events.length && events[next] === s.frame) {
-      if ((next & 1) === 0) press(s); else release(s);
+      release(s);
       next++;
     }
-    if (next >= events.length) {
-      // All committed input consumed. Stop at the state the player decides from.
-      const wantLatched = (events.length & 1) === 1;
-      if (wantLatched && s.latched) break;   // on the arc: choose a release
-      if (!wantLatched) break;               // airborne: choose a catch
-    }
+    if (next >= events.length && s.latched) break;
     step(s);
   }
   return s;
@@ -114,59 +114,18 @@ function buildFutures() {
   futures = [];
   picked = -1;
   flight = [];
-  caught = null;
-  if (!sim || sim.dead) return;
+  outcome = null;
+  if (!sim || sim.dead || !sim.latched) return;
 
-  const latched = sim.latched;
-
-  if (latched) {
-    // Walk the arc, holding. Every frame is a candidate release, and each one
-    // gives a different exit trajectory -- this is the game's real decision.
-    const s = rebuildFrom(sim.frame);
-    for (let i = 0; i < LOOKAHEAD; i++) {
-      step(s);
-      if (s.dead || !s.latched) break;
-      futures.push({ frame: s.frame, x: s.x, y: s.y, tx: s.x, ty: s.y, anchorIndex: -1 });
-    }
-    if (futures.length) select(Math.min(60, futures.length - 1));
-  } else {
-    /*
-     * Walk the fall and offer ONE CHOICE PER CATCHABLE ANCHOR.
-     *
-     * The first version offered every frame, which was wrong twice over. It let
-     * the player commit a throw that catches nothing and silently wastes the
-     * run -- found by verify:browser, which could not reach the arc at all. And
-     * it was offering a distinction that does not exist: holding latches at the
-     * first opportunity, so pressing early or late gives the SAME anchor unless
-     * you wait past one. The press frame barely matters; which anchor you take
-     * is the whole choice.
-     *
-     * So the futures are the distinct outcomes, and the thumb target is the
-     * anchor itself. That is "tap the anchor you want", which is what BRIEF
-     * specified before the implementation went looking for something cleverer.
-     */
-    const s = rebuildFrom(sim.frame);
-    const seen = new Set();
-    for (let i = 0; i < LOOKAHEAD; i++) {
-      /*
-       * STEP FIRST. Replay events must be strictly ascending, so the earliest
-       * legal press is the frame AFTER the release that put us here. Testing
-       * before stepping offered a candidate on the release frame itself, which
-       * commit() then refused -- the run stalled at 51m with the player unable
-       * to throw again and no error anywhere. Silent, and only visible because
-       * the browser check walks a whole run rather than one decision.
-       */
-      step(s);
-      if (s.dead) break;
-      const idx = latchTargetAt(s);
-      if (idx >= 0 && !seen.has(idx)) {
-        seen.add(idx);
-        const a = anchorAt(seed, idx);
-        futures.push({ frame: s.frame, x: s.x, y: s.y, tx: a.x, ty: a.y, anchorIndex: idx });
-      }
-    }
-    if (futures.length) select(0);
+  // Walk the arc, holding. Every frame is a candidate release, and each gives a
+  // different exit trajectory. This is the whole game.
+  const s = rebuildFrom(sim.frame);
+  for (let i = 0; i < LOOKAHEAD; i++) {
+    step(s);
+    if (s.dead || !s.latched) break;
+    futures.push({ frame: s.frame, x: s.x, y: s.y });
   }
+  if (futures.length) select(Math.min(60, futures.length - 1));
 }
 
 /** A fresh state identical to the authoritative one at `frame`. */
@@ -175,39 +134,55 @@ function rebuildFrom(frame) {
   let next = 0;
   while (s.frame < frame && !s.dead) {
     while (next < events.length && events[next] === s.frame) {
-      if ((next & 1) === 0) press(s); else release(s);
+      release(s);
       next++;
     }
     step(s);
   }
   // Apply any event landing exactly on `frame`.
   while (next < events.length && events[next] === s.frame) {
-    if ((next & 1) === 0) press(s); else release(s);
+    release(s);
     next++;
   }
   return s;
 }
 
-/** Choose a future sample and compute what committing it would do. */
+/**
+ * Choose a release point and compute what it actually does.
+ *
+ * THE FLIGHT IS DRAWN UNTIL SOMETHING HAPPENS TO IT -- until the hook catches
+ * the next anchor, or until the floor does. A fixed-length arc was the first
+ * version and it was unreadable: the line ran to an arbitrary cut-off and left
+ * the viewport, so the player could see the SHAPE of the trade but never its
+ * OUTCOME. You cannot judge height against distance if you cannot see where you
+ * land, and judging exactly that is what M1 asks a first-time player to do.
+ *
+ * It walks the real simulation rather than a projection, so what is drawn is
+ * the flight taken by construction, and it terminates on the real event.
+ */
 function select(i) {
   if (i < 0 || i >= futures.length) return;
   picked = i;
   const f = futures[i];
   flight = [];
-  caught = null;
+  outcome = null;
 
-  if (sim.latched) {
-    // Release at f.frame: replay to there, release, and project.
-    const s = rebuildFrom(f.frame);
+  const s = rebuildFrom(f.frame);
+  if (!s.latched) return;
+  release(s);
+  for (let k = 0; k < FLIGHT_MAX; k++) {
+    step(s);
+    flight.push({ x: s.x, y: s.y });
+    if (s.dead) { outcome = { kind: "die", x: s.x, y: s.y }; return; }
     if (s.latched) {
-      release(s);
-      flight = projectRelease(s, FLIGHT_DRAW).map((p) => ({ x: p.x, y: p.y }));
+      const a = anchorAt(seed, s.anchorIndex);
+      outcome = { kind: "catch", x: a.x, y: a.y, index: s.anchorIndex };
+      return;
     }
-  } else {
-    // The anchor this throw takes. Known from the sim's own selection rule
-    // rather than probed, so it cannot disagree with what actually happens.
-    caught = anchorAt(seed, f.anchorIndex);
   }
+  // Ran out of lookahead without either. Rare, and honest to say so.
+  const tip = flight[flight.length - 1];
+  if (tip) outcome = { kind: "open", x: tip.x, y: tip.y };
 }
 
 /** Commit the picked frame. */
@@ -243,8 +218,8 @@ let dragging = false;
 function nearestFuture(px, py) {
   let bestI = -1, bestD = Infinity;
   for (let i = 0; i < futures.length; i++) {
-    const dx = sx(futures[i].tx) - px;
-    const dy = sy(futures[i].ty) - py;
+    const dx = sx(futures[i].x) - px;
+    const dy = sy(futures[i].y) - py;
     const d = dx * dx + dy * dy;
     if (d < bestD) { bestD = d; bestI = i; }
   }
@@ -340,7 +315,7 @@ function draw() {
     const ax = sx(a.x), ay = sy(a.y);
     if (ay < -40 || ay > H + 40) continue;
     const spent = sim.spent.has(i);
-    const isCaught = caught && caught.index === i;
+    const isCaught = outcome && outcome.kind === "catch" && outcome.index === i;
     ctx.beginPath();
     ctx.arc(ax, ay, 9, 0, Math.PI * 2);
     ctx.strokeStyle = spent ? DIM : (isCaught ? AIM : MID);
@@ -360,13 +335,13 @@ function draw() {
     ctx.lineWidth = 1.5;
     ctx.setLineDash([3, 5]);
     ctx.beginPath();
-    ctx.moveTo(sx(futures[0].tx), sy(futures[0].ty));
-    for (const f of futures) ctx.lineTo(sx(f.tx), sy(f.ty));
+    ctx.moveTo(sx(futures[0].x), sy(futures[0].y));
+    for (const f of futures) ctx.lineTo(sx(f.x), sy(f.y));
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  // THE EXIT TRAJECTORY. The whole milestone is this line.
+  // THE EXIT TRAJECTORY. The whole milestone is this line, and its END.
   if (flight.length) {
     ctx.strokeStyle = HOT;
     ctx.lineWidth = 2.5;
@@ -374,10 +349,73 @@ function draw() {
     ctx.moveTo(sx(flight[0].x), sy(flight[0].y));
     for (const p of flight) ctx.lineTo(sx(p.x), sy(p.y));
     ctx.stroke();
-    const tip = flight[flight.length - 1];
+  }
+
+  /*
+   * The outcome marker. Height against distance is only a decision if the
+   * player can see WHERE THEY LAND, so the endpoint is drawn as what it is --
+   * a catch or a death -- and if it falls outside the viewport an edge chevron
+   * points at it rather than letting the line simply vanish.
+   */
+  /*
+   * The reach, at the moment of the catch. Without this the picture lies: the
+   * flight can end well to one side of the anchor that catches it, because the
+   * hook reaches LATCH_RANGE -- about a third of the track's width -- and the
+   * result read as "my arc goes left but I somehow grab something on the
+   * right". Drawing the line the hook actually throws makes the connection
+   * legible instead of surprising.
+   */
+  if (outcome && outcome.kind === "catch" && flight.length) {
+    const end = flight[flight.length - 1];
+    ctx.strokeStyle = "rgba(224,138,60,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([2, 4]);
     ctx.beginPath();
-    ctx.arc(sx(tip.x), sy(tip.y), 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = HOT; ctx.fill();
+    ctx.moveTo(sx(end.x), sy(end.y));
+    ctx.lineTo(sx(outcome.x), sy(outcome.y));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (outcome) {
+    /*
+     * Clamp INTO the viewport on both axes. The track's side walls sit at
+     * exactly x=0 and x=100, which map to the left and right screen edges, so
+     * an outcome against a wall drew half off-screen -- the marker saying "this
+     * release kills you" was itself partly invisible, which is the one thing it
+     * could not afford to be.
+     */
+    const M = 16;
+    const rawX = sx(outcome.x);
+    const rawY = sy(outcome.y);
+    const ox = rawX < M ? M : (rawX > W - M ? W - M : rawX);
+    let oy = rawY;
+    const off = oy < 18 || oy > H - 18;
+    const die = outcome.kind === "die";
+    if (off) {
+      oy = oy < 18 ? 18 : H - 18;
+      // A hollow chevron at the edge: the outcome is real but off-screen.
+      ctx.beginPath();
+      ctx.moveTo(ox - 7, oy + (oy < H / 2 ? 9 : -9));
+      ctx.lineTo(ox, oy);
+      ctx.lineTo(ox + 7, oy + (oy < H / 2 ? 9 : -9));
+      ctx.strokeStyle = die ? FLOOR : HOT;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (die) {
+      // A cross: this release kills you.
+      ctx.strokeStyle = FLOOR;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ox - 6, oy - 6); ctx.lineTo(ox + 6, oy + 6);
+      ctx.moveTo(ox + 6, oy - 6); ctx.lineTo(ox - 6, oy + 6);
+      ctx.stroke();
+    } else {
+      // A filled ring on the anchor you would reach.
+      ctx.beginPath();
+      ctx.arc(ox, oy, 12, 0, Math.PI * 2);
+      ctx.strokeStyle = HOT; ctx.lineWidth = 2.5; ctx.stroke();
+    }
   }
 
   // Tether, from the anchor to wherever the thumb has put the release point.
@@ -461,4 +499,5 @@ window.__dbg = {
   anchorsLeft: () => (sim ? anchorsLeft(sim) : 0),
   futures: () => futures.length,
   flight: () => flight.length,
+  outcome: () => (outcome ? outcome.kind : null),
 };

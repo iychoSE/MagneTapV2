@@ -85,7 +85,29 @@ for (const vp of VIEWPORTS) {
     await new Promise((res) => requestAnimationFrame(res));
   });
 
-  const onArc = await page.evaluate(() => ({ latched: window.__dbg.latched(), flight: window.__dbg.flight() }));
+  const onArc = await page.evaluate(() => ({
+    latched: window.__dbg.latched(),
+    flight: window.__dbg.flight(),
+    outcome: window.__dbg.outcome(),
+  }));
+
+  /*
+   * THE FLIGHT MUST END SOMEWHERE THE PLAYER CAN SEE.
+   *
+   * It was drawn for a fixed 320 frames, which meant the line ran to an
+   * arbitrary cut-off: the shape of the height-versus-distance trade was
+   * visible but its OUTCOME never was. M1's gate asks a first-time player to
+   * discover that trade unaided, and nobody can judge a trade whose landing
+   * they cannot see. So the flight now terminates on a real event -- the hook
+   * catching, or the floor -- and this asserts it resolved rather than ran out.
+   */
+  if (onArc.outcome === null) {
+    fail(`the flight resolves to an outcome @ ${vp.name}`, "no outcome computed");
+  } else if (onArc.outcome === "open") {
+    fail(`the flight resolves to an outcome @ ${vp.name}`, "ran to the lookahead cap without catching or dying");
+  } else {
+    pass(`the flight resolves to an outcome @ ${vp.name}`, onArc.outcome);
+  }
   if (!onArc.latched) fail(`the run reaches the arc @ ${vp.name}`, "never latched, so the trajectory cannot be measured");
   else if (onArc.flight === 0) fail(`a release trajectory exists @ ${vp.name}`, "latched but flight is empty");
   else pass(`the run reaches the arc @ ${vp.name}`, `${onArc.flight} projected frames`);

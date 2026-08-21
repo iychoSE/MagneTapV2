@@ -44,7 +44,7 @@
  */
 import {
   ANCHOR_SPACING, ANCHOR_Y0, LATCH_BEHIND, LATCH_RANGE,
-  anchorAt, ballisticStep, createSim, floorStep, press, release, step,
+  anchorAt, ballisticStep, createSim, floorStep, release, step,
 } from "../../packages/sim/dist/index.js";
 
 /** How close the projected flight must pass to count as reaching an anchor. */
@@ -96,23 +96,20 @@ function nextTarget(s) {
 /**
  * Play a full run and record what was pressed.
  *
- * Returns the event list in replay form -- a strictly ascending flat array,
- * even indices press, odd indices release -- alongside the live result, so a
+ * Returns the event list in replay form -- the strictly ascending frames the
+ * bot let go on -- alongside the live result, so a
  * caller can check that replaying the recording reproduces the live run. That
  * equivalence is the entire client/server contract in one assertion.
  */
 export function playWithBot(seed, { maxFrames = 36000, aim = AIM_TOLERANCE } = {}) {
   const s = createSim(seed);
   const events = [];
-  let holding = false;
   let swungFor = 0;
 
+  // No press: the hook fires by itself. The bot's only job is choosing WHERE to
+  // let go, which is now the game's only decision too.
   while (!s.dead && s.frame < maxFrames) {
-    if (!s.latched && !holding) {
-      press(s);
-      events.push(s.frame);
-      holding = true;
-    } else if (s.latched && holding) {
+    if (s.latched) {
       swungFor++;
       const target = nextTarget(s);
       let letGo = false;
@@ -126,7 +123,6 @@ export function playWithBot(seed, { maxFrames = 36000, aim = AIM_TOLERANCE } = {
       if (letGo) {
         release(s);
         events.push(s.frame);
-        holding = false;
         swungFor = 0;
       }
     }
@@ -149,7 +145,7 @@ export function trace(replay) {
   let next = 0;
   while (!s.dead) {
     while (next < replay.events.length && replay.events[next] === s.frame) {
-      if ((next & 1) === 0) press(s); else release(s);
+      release(s);
       next++;
     }
     step(s);

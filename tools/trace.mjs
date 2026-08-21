@@ -12,7 +12,7 @@
  */
 import {
   ANCHOR_SPACING, ANCHOR_Y0, CONFIG_VERSION, LATCH_RANGE, SWING_OMEGA,
-  anchorAt, createSim, press, release, runReplay, step,
+  anchorAt, createSim, release, runReplay, step,
 } from "../packages/sim/dist/index.js";
 import { playWithBot } from "./lib/bot.mjs";
 
@@ -54,7 +54,7 @@ let next = 0;
 const path = [];
 while (!s.dead) {
   while (next < replay.events.length && replay.events[next] === s.frame) {
-    if ((next & 1) === 0) press(s); else release(s);
+    release(s);
     next++;
   }
   step(s);
@@ -91,7 +91,7 @@ let n2 = 0, held = null, swingNo = 0;
 console.log("  swing   frame   r      exit u/s   direction");
 while (!s2.dead) {
   while (n2 < replay.events.length && replay.events[n2] === s2.frame) {
-    if ((n2 & 1) === 0) press(s2);
+    release(s2);
     else {
       if (s2.latched) {
         const speed = SWING_OMEGA * s2.r;

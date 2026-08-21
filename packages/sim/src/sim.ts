@@ -1,5 +1,5 @@
 /**
- * The simulation. One button, press and release.
+ * The simulation. ONE DECISION, REPEATED: where do you let go?
  *
  * DETERMINISM IS THE WHOLE CONTRACT HERE. A server re-runs every submitted run
  * from its press/release frames and derives the score itself, so this file must
@@ -14,6 +14,7 @@
  */
 import {
   ANCHOR_BUDGET, ANCHOR_SPACING, ANCHOR_X_MAX, ANCHOR_X_MIN, ANCHOR_Y0,
+  RELATCH_COOLDOWN,
   CAM_FOLLOW, GRAVITY, LATCH_BEHIND, LATCH_RANGE, LIMITS,
   MIN_LATCH_RADIUS, SCORE_DISTANCE_WEIGHT, SCROLL_MIN,
   START_VX, START_VY, START_X, START_Y,
@@ -41,9 +42,6 @@ export interface SimState {
   vx: number;
   vy: number;
 
-  /** Input state. A press that finds nothing keeps holding and latches later. */
-  held: boolean;
-
   latched: boolean;
   /** Band index of the anchor we are tethered to; -1 when airborne. */
   anchorIndex: number;
@@ -57,6 +55,9 @@ export interface SimState {
 
   /** Anchors already released. An anchor is spent for the rest of the run. */
   spent: Set<number>;
+
+  /** Frames until the hook can fire again. Set on release, ticks to zero. */
+  cooldown: number;
 
   /** Bottom edge of the view. Monotonic non-decreasing. Falling below it kills. */
   camY: number;
@@ -91,9 +92,9 @@ export function createSim(seed: number): SimState {
     frame: 0,
     seed: seed >>> 0,
     x: START_X, y: START_Y, vx: START_VX, vy: START_VY,
-    held: false,
     latched: false, anchorIndex: -1, r: 0, ux: 0, uy: 0, spin: 1,
     spent: new Set<number>(),
+    cooldown: 0,
     camY: START_Y - CAM_FOLLOW,
     latches: 0,
     dead: false, cause: "none",
@@ -218,21 +219,29 @@ function tryLatch(s: SimState): void {
   s.latches = s.latches + 1;
 }
 
-/** Press: start holding. The latch itself happens in step(), so holding through
- *  an approach attaches the moment an anchor comes into range. */
-export function press(s: SimState): void {
-  if (s.dead) return;
-  s.held = true;
-}
-
-/** Release: let go. The tangential velocity is already live in vx/vy. */
+/**
+ * Release: let go. The tangential velocity is already live in vx/vy.
+ *
+ * THE ONLY INPUT IN THE GAME. There is deliberately no press: the hook fires by
+ * itself at the first anchor it can reach (see step). That was measured rather
+ * than assumed -- at the shipped anchor pitch and reach there is almost always
+ * exactly ONE catchable anchor, so asking the player to choose cost an action
+ * and settled nothing.
+ *
+ * Making it implicit is not only a UX simplification. A press the player cannot
+ * influence is fully determined, so carrying press frames in a replay would
+ * mean the verified format admitted inputs the game does not offer -- a client
+ * could submit a late press to skip an anchor and the server would accept it.
+ * The rules and the format now agree, and a replay is exactly the frames the
+ * player let go on.
+ */
 export function release(s: SimState): void {
   if (s.dead) return;
-  s.held = false;
   if (s.latched) {
     s.spent.add(s.anchorIndex);
     s.latched = false;
     s.anchorIndex = -1;
+    s.cooldown = RELATCH_COOLDOWN;
   }
 }
 
@@ -316,7 +325,9 @@ export function projectRelease(s: SimState, frames: number): Ballistic[] {
 export function step(s: SimState): void {
   if (s.dead) return;
 
-  if (s.held && !s.latched) tryLatch(s);
+  // The hook fires by itself, once it has re-armed. No input decides this.
+  if (s.cooldown > 0) s.cooldown = s.cooldown - 1;
+  else if (!s.latched) tryLatch(s);
 
   if (s.latched) {
     /*

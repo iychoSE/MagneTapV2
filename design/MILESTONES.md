@@ -36,8 +36,12 @@ deliberation, so dropping real-time cost it nothing. See `DIRECTION.md`.
 - A canvas renderer: player, anchors, spent anchors, tether, hazards.
 - **The exit trajectory drawn live as you drag round the arc.** This is the
   milestone. Everything else here is support.
-- The untimed input grammar from `BRIEF.md` — tap an anchor, drag to choose the
-  release, lift to commit.
+- The untimed input grammar from `BRIEF.md` — drag round the arc, lift to commit.
+  **The airborne tap was built, measured and removed**: there is almost always
+  one catchable anchor, so it settled nothing.
+- **A release must always produce flight** (`RELATCH_COOLDOWN`), and the drawn
+  flight must end on a real outcome — a catch or a death — or the trade has no
+  visible consequence.
 - One self-contained offline HTML file. Play it on a real phone, not an emulator.
 - **Unlimited attempts, best run scored, attempt count shown.** Small, and it
   changes what the whole game measures.

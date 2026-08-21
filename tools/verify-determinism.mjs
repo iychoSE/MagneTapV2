@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 import {
   CONFIG_VERSION, SWING_COS, SWING_OMEGA, SWING_SIN,
-  createSim, press, release, runReplay, step,
+  createSim, release, runReplay, step,
 } from "../packages/sim/dist/index.js";
 import { playWithBot, trace } from "./lib/bot.mjs";
 
@@ -161,7 +161,6 @@ if (undrifted <= TOL) {
 {
   const s = createSim(SEED);
   let worst = 0, swung = 0;
-  press(s);
   for (let i = 0; i < 4000 && !s.dead; i++) {
     step(s);
     if (s.latched) {
@@ -170,7 +169,7 @@ if (undrifted <= TOL) {
       swung++;
     }
   }
-  if (swung < 100) fail("a held press actually latches and swings", `only ${swung} swung frames`);
+  if (swung < 100) fail("the hook fires by itself and swings", `only ${swung} swung frames`);
   else if (worst > TOL) fail("live |u| stays 1 while swinging", `worst ${worst.toExponential(3)}`);
   else pass("live |u| stays 1 while swinging", `${swung} swung frames, worst |u|-1 = ${worst.toExponential(3)}`);
 }
@@ -180,7 +179,6 @@ if (undrifted <= TOL) {
 // ---------------------------------------------------------------------------
 {
   const s = createSim(SEED);
-  press(s);
   while (!s.latched && !s.dead) step(s);
   for (let i = 0; i < 40; i++) step(s);
   const r = s.r;

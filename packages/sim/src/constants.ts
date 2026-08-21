@@ -13,7 +13,7 @@
  */
 
 /** Bump on ANY change in this file. Replays are only comparable within one. */
-export const CONFIG_VERSION = 2;
+export const CONFIG_VERSION = 4;
 
 /** The simulation advances in whole steps of this rate. Never frame delta. */
 export const FPS = 120;
@@ -62,6 +62,26 @@ export const SWING_SIN = 0.020942419883356957;
  * wider, take longer, and arrive at the next anchor with less margin.
  */
 export const SWING_OMEGA = 0.020943951023931952;
+
+/**
+ * Frames after a release before the hook can fire again. 30 = a quarter second.
+ *
+ * WITHOUT THIS THE GAME HAS NO FLIGHT. Once the hook fired automatically, a
+ * release taken anywhere near another anchor re-caught it on the very next
+ * frame -- measured at a flight length of ONE. The player let go and simply
+ * swapped anchors, so the release bought no height, no distance, and no
+ * decision. "Let go to fly" has to mean flight.
+ *
+ * It is also the honest reading of the object: a grappling hook takes a moment
+ * to reel in and throw again. The cost is that a release very close to the next
+ * anchor now misses it, which is a real tradeoff being priced rather than a
+ * restriction -- exactly what the design wants.
+ *
+ * GUESS. 30 frames is the shortest gap that reads as flight rather than as a
+ * stutter. Tune against the persona harness at M2; if it turns out that almost
+ * every release is cooldown-limited, this is too high.
+ */
+export const RELATCH_COOLDOWN = 30;
 
 /**
  * How many anchors a run gets. THE RUN'S ONLY BOUND, and the whole economy.

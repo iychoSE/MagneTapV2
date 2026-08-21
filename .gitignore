@@ -17,3 +17,6 @@ playtest-capture/
 
 # The built client. Reproduced by `npm run build:client`.
 dist/
+
+# Screenshots are regenerated on demand, not tracked.
+.shots/
