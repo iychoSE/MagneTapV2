@@ -13,7 +13,7 @@
  */
 
 /** Bump on ANY change in this file. Replays are only comparable within one. */
-export const CONFIG_VERSION = 5;
+export const CONFIG_VERSION = 6;
 
 /** The simulation advances in whole steps of this rate. Never frame delta. */
 export const FPS = 120;

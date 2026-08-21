@@ -24,7 +24,7 @@ import {
 import { sqrt } from "./determinism.js";
 import { mulberry32 } from "./rng.js";
 
-export type DeathCause = "none" | "fell-behind" | "frame-budget";
+export type DeathCause = "none" | "fell-behind" | "frame-budget" | "out-of-anchors";
 
 export interface Anchor {
   /** Band index. Stable, and the tie-break key when two are equidistant. */
@@ -150,6 +150,38 @@ function candidateRange(y: number): { lo: number; hi: number } {
  * a tie resolved by iteration order is a replay divergence that shows up in one
  * run in a thousand, on someone else's machine, and cannot be reproduced.
  */
+/**
+ * Could this run still produce a latch, ever?
+ *
+ * False means the player is a spectator: the hook cannot fire again and nothing
+ * they do changes the outcome. The run should end there rather than play out a
+ * fall nobody is participating in.
+ */
+function anyLatchPossible(s: SimState): boolean {
+  if (s.latches >= ANCHOR_BUDGET) return false;
+  if (s.vy >= 0) return true;   // still rising: an anchor may yet come into reach
+
+  /*
+   * Falling. Project the rest of the fall and ask whether the hook ever fires.
+   * Testing only VERTICAL position was the first attempt and it barely helped:
+   * an anchor can sit inside the vertical band and still be far out of reach
+   * sideways, so five of eight seeds kept their 255-379 dead frames. The honest
+   * question is whether a latch happens, and the cheapest way to answer it is
+   * to run the fall and look.
+   */
+  const p: Ballistic = { x: s.x, y: s.y, vx: s.vx, vy: s.vy };
+  const probe: SimState = { ...s, spent: s.spent };
+  let camY = s.camY;
+  for (let i = 0; i < 600; i++) {
+    ballisticStep(p);
+    camY = floorStep(camY, p.y);
+    if (p.y < camY) return false;            // the floor gets there first
+    probe.x = p.x; probe.y = p.y; probe.vx = p.vx; probe.vy = p.vy;
+    if (latchTargetAt(probe) >= 0) return true;
+  }
+  return false;
+}
+
 export function latchTargetAt(s: SimState): number {
   // Out of budget: the hook is spent for the rest of the run. Holding does
   // nothing from here, which is the intended feeling -- you committed your
@@ -362,6 +394,28 @@ export function step(s: SimState): void {
   s.camY = floorStep(s.camY, s.y);
 
   s.frame = s.frame + 1;
+
+  /*
+   * OUT OF ANCHORS AND AIRBORNE: the run is over NOW, not when the floor
+   * eventually arrives.
+   *
+   * Reported as "mechanics stop working after around 280m", and that is exactly
+   * what it was: the fifth anchor is typically spent around 270m, after which
+   * latchTargetAt can only ever return -1, and the player fell for a measured
+   * mean of 2.5 seconds -- up to 3.2 -- with every control inert.
+   *
+   * The general property is "can this run still produce a latch at all?" -- the
+   * budget being spent is only one way to fail it. Falling past every remaining
+   * anchor is the other, and a first version that only checked the budget still
+   * left 255-379 dead frames on five of eight seeds.
+   *
+   * It was also a scoring defect, and the worse half. camY keeps creeping up at
+   * SCROLL_MIN even while falling, so that dead stretch was still paying
+   * distance: 267m at the last release became 390m at death. ROUGHLY A THIRD OF
+   * THE SCORE WAS EARNED AFTER THE PLAYER COULD NO LONGER ACT. A score that
+   * accrues while the game ignores you is not measuring play.
+   */
+  if (!s.latched && !anyLatchPossible(s)) { s.dead = true; s.cause = "out-of-anchors"; return; }
 
   if (s.y < s.camY) { s.dead = true; s.cause = "fell-behind"; return; }
   if (s.frame >= LIMITS.maxFrames) { s.dead = true; s.cause = "frame-budget"; }
