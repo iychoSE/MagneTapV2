@@ -163,6 +163,24 @@ Reopening the outcome marker as drawn would need a reason to believe the player
 can judge reachability without it. Showing the ARC without the verdict is not
 the same proposal and is not rejected here.
 
+**What replaced it, and what that measured.** The arc is still drawn, at a fixed
+length from the pure ballistic projection so its endpoint marks nothing, and the
+budget dropped 8 to 5 so spending an anchor on the easy catch costs something.
+Playing a whole run twice on the same course, once always taking the nearest
+reachable anchor and once always the furthest:
+
+| | timid | greedy |
+| --- | --- | --- |
+| mean distance over 8 courses | 222m | **296m** |
+| courses where the policy wins | 2 of 8 | 6 of 8 |
+
+**Greed pays 1.34x on average and is wrong a quarter of the time.** That is a
+decision -- there is no dominant policy and which one is right depends on the
+course in front of you. Before, greed had neither a reason nor a downside.
+
+Whether it is FUN is a separate question and still unanswered. This says only
+that the systems-level defect is gone.
+
 ## Teaching and onboarding
 
 *(nothing yet)*

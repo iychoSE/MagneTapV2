@@ -13,7 +13,7 @@
  */
 
 /** Bump on ANY change in this file. Replays are only comparable within one. */
-export const CONFIG_VERSION = 4;
+export const CONFIG_VERSION = 5;
 
 /** The simulation advances in whole steps of this rate. Never frame delta. */
 export const FPS = 120;
@@ -97,18 +97,22 @@ export const RELATCH_COOLDOWN = 30;
  * predecessor's central failure was greed with no downside; this is the
  * downside, and it is structural rather than tuned.
  *
- * GUESS, AND MEASURED TO BE TOO HIGH ALREADY. It was set at 8 because the
- * reference bot averages about 7 latches unbounded. But verify:swing reports
- * the bot spends the full budget on only ONE seed in five -- on the other four
- * it dies with anchors still in hand, which means the cap is not yet the
- * constraint this comment claims it is.
+ * WAS 8, AND 8 DID NOTHING. verify:swing reported the bot spending the full
+ * budget on only one seed in five -- on the other four it died with anchors
+ * still in hand, so the cap constrained nobody and the safe catch was free.
  *
- * Leaving it at 8 for M1 deliberately: M1 exists to find out whether the drawn
- * trajectory reads, and tightening the economy first would confound that. But
- * do not treat the budget as load-bearing until M2 tunes it against the persona
- * harness -- on current evidence it wants to be nearer 5 or 6.
+ * That mattered more than it looked. Measured, a swing typically offers a safe
+ * anchor through a ~95-frame window and a greedier one worth ~19 units more
+ * height through a window of 3-29 frames. With anchors effectively unlimited
+ * there is no reason to ever take the greedy one, so the tradeoff the physics
+ * provides was never presented as a choice. Greed with no downside is the
+ * predecessor's central failure, and it had reappeared here.
+ *
+ * 5 is chosen so the safe route runs out before the run does. Still a guess,
+ * but now a guess with a stated job: make spending an anchor on the easy catch
+ * cost something. Measure it against the persona harness at M2.
  */
-export const ANCHOR_BUDGET = 8;
+export const ANCHOR_BUDGET = 5;
 
 /**
  * How far a press will reach for an anchor, and therefore the largest tether.

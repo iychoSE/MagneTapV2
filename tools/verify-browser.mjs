@@ -115,6 +115,81 @@ for (const vp of VIEWPORTS) {
   if (errors.length) { fail(`no runtime errors @ ${vp.name}`, errors.slice(0, 3).join(" | ")); }
   else pass(`no runtime errors @ ${vp.name}`);
 
+  /*
+   * THE DRAWN ARC MUST NOT REVEAL THE OUTCOME.
+   *
+   * Two ways it used to. A ring or a cross was drawn at the end of the flight,
+   * and the target anchor was tinted -- so optimal play was "scrub until a ring
+   * appears", which 42% of the arc satisfies. And the arc was walked with the
+   * real simulation, so it STOPPED at the catch: a short arc meant "this one
+   * works", which leaks the same answer through length alone.
+   *
+   * This asserts both are gone: no tinted target anywhere on screen, and the
+   * arc the same length for a release that catches and one that kills.
+   */
+  const leak = await page.evaluate(async () => {
+    const c = document.getElementById("c");
+    const r = c.getBoundingClientRect();
+    const send = (t, x, y) => c.dispatchEvent(new PointerEvent(t, {
+      pointerId: 5, bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y,
+    }));
+    const lens = {};
+    send("pointerdown", r.width * 0.5, r.height * 0.5);
+    // Sweep a ring of positions so the probe actually walks the arc. Four
+    // arbitrary screen fractions all landed on deaths and the control caught it:
+    // a leak check that only ever sees one outcome cannot detect a leak.
+    for (let a = 0; a < 24; a++) {
+      const t = (a / 24) * Math.PI * 2;
+      const x = r.width * (0.5 + 0.42 * Math.cos(t));
+      const y = r.height * (0.5 + 0.30 * Math.sin(t));
+      send("pointermove", x, y);
+      await new Promise((res) => requestAnimationFrame(res));
+      const k = window.__dbg.outcome();
+      if (k) (lens[k] ||= []).push({ len: window.__dbg.flightLen(), at: window.__dbg.outcomeAfter() });
+    }
+    // Cancel rather than lift: this probe must observe without committing.
+    c.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 5, bubbles: true, cancelable: true }));
+    // Tinted-target pixels, AIM #5FC2D6.
+    const g = c.getContext("2d");
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let aim = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] > 70 && d[i] < 130 && d[i + 1] > 170 && d[i + 2] > 190) aim++;
+    }
+    return { lens, aim };
+  });
+
+  const kinds = Object.keys(leak.lens);
+  /*
+   * THE PRECISE PROPERTY: the arc must not STOP AT THE CATCH.
+   *
+   * An earlier version compared arc lengths across outcomes and went red --
+   * correctly detecting variation, but from the wrong cause. The arc legitimately
+   * shortens at the floor, and the floor is drawn, so that is visible geometry
+   * rather than a hidden verdict. What must never happen is the arc ending
+   * exactly where the hook catches, because then its endpoint IS the answer.
+   */
+  const catches = leak.lens.catch || [];
+  const stopsAtCatch = catches.filter((c) => c.len <= c.at).length;
+  const allLens = Object.values(leak.lens).flat().map((o) => o.len);
+  const varies = false;
+  if (kinds.length < 2) {
+    // Without both a catch and a death to compare, this check cannot see a leak
+    // at all -- and a check that cannot discriminate must not report a pass.
+    fail(`CONTROL: the leak probe saw both outcomes @ ${vp.name}`,
+      `only saw ${kinds.join("/") || "nothing"} across four release points`);
+  } else if (leak.aim > 0) {
+    fail(`no anchor is pre-highlighted as the target @ ${vp.name}`, `${leak.aim} tinted px -- that is the answer key`);
+  } else if (catches.length === 0) {
+    fail(`CONTROL: the leak probe found a catching release @ ${vp.name}`, "no catch sampled, so the catch-leak cannot be tested");
+  } else if (stopsAtCatch > 0) {
+    fail(`the arc does not stop at the catch @ ${vp.name}`,
+      `${stopsAtCatch}/${catches.length} catching releases end the arc exactly at the catch -- the endpoint is the answer`);
+  } else {
+    pass(`the arc reveals no verdict @ ${vp.name}`,
+      `${catches.length} catching releases, arc runs past the catch every time`);
+  }
+
   // --- the scene renders at all ---
   const stats = await page.evaluate(() => {
     const c = document.getElementById("c");

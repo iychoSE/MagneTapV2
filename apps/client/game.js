@@ -33,7 +33,7 @@
  */
 
 const LOOKAHEAD = 420;      // frames of future offered to the scrubber
-const FLIGHT_MAX = 900;     // hard cap on the drawn flight; it normally ends sooner
+const FLIGHT_DRAW = 320;    // frames of arc drawn. FIXED -- a variable length leaks the outcome
 
 // --- world <-> screen -------------------------------------------------------
 let W = 0, H = 0, DPR = 1;
@@ -148,17 +148,26 @@ function rebuildFrom(frame) {
 }
 
 /**
- * Choose a release point and compute what it actually does.
+ * Choose a release point and compute the flight it produces.
  *
- * THE FLIGHT IS DRAWN UNTIL SOMETHING HAPPENS TO IT -- until the hook catches
- * the next anchor, or until the floor does. A fixed-length arc was the first
- * version and it was unreadable: the line ran to an arbitrary cut-off and left
- * the viewport, so the player could see the SHAPE of the trade but never its
- * OUTCOME. You cannot judge height against distance if you cannot see where you
- * land, and judging exactly that is what M1 asks a first-time player to do.
+ * THE FLIGHT IS DRAWN. THE VERDICT IS NOT.
  *
- * It walks the real simulation rather than a projection, so what is drawn is
- * the flight taken by construction, and it terminates on the real event.
+ * M1 drew both, terminating the arc on a ring where the hook caught and a cross
+ * where the floor did. It was built to answer "you cannot judge a trade whose
+ * landing you cannot see" -- and it answered it by removing the question. With
+ * the verdict on screen, optimal play is: scrub until a ring appears, let go.
+ * Measured, 42% of the arc satisfies that, so it always worked and never
+ * required reading anything. The owner played it and said it was boring, and it
+ * was: there was nothing to weigh.
+ *
+ * Now the player gets the geometry -- their arc, and the anchors -- and has to
+ * judge whether one passes near enough to the other. That judgement is the
+ * skill the mechanic was always about.
+ *
+ * A FIXED LENGTH, deliberately. Terminating the arc at the catch leaks the
+ * answer through its length: a short arc means "this one works". The outcome is
+ * still computed, because the run-over screen and the checks need it -- it is
+ * simply not drawn.
  */
 function select(i) {
   if (i < 0 || i >= futures.length) return;
@@ -170,19 +179,33 @@ function select(i) {
   const s = rebuildFrom(f.frame);
   if (!s.latched) return;
   release(s);
-  for (let k = 0; k < FLIGHT_MAX; k++) {
-    step(s);
-    flight.push({ x: s.x, y: s.y });
-    if (s.dead) { outcome = { kind: "die", x: s.x, y: s.y }; return; }
-    if (s.latched) {
-      const a = anchorAt(seed, s.anchorIndex);
-      outcome = { kind: "catch", x: a.x, y: a.y, index: s.anchorIndex };
+
+  /*
+   * THE DRAWN ARC AND THE OUTCOME ARE COMPUTED SEPARATELY, ON PURPOSE.
+   *
+   * projectRelease is pure ballistics -- it knows nothing about catching, so
+   * the arc it returns has the same length whether this release is brilliant or
+   * fatal. Walking the real sim instead would stop at the catch, and the arc's
+   * LENGTH would then leak the answer just as loudly as the ring did: a short
+   * arc means "this one works". Drawing stops at the floor, which is fine --
+   * the floor is on screen, so that is visible geometry rather than a verdict.
+   */
+  flight = projectRelease(s, FLIGHT_DRAW).map((p) => ({ x: p.x, y: p.y }));
+
+  // The outcome is still needed by the run-over screen and the checks. It is
+  // computed here and deliberately never drawn.
+  const probe = rebuildFrom(f.frame);
+  release(probe);
+  for (let k = 0; k < 900; k++) {
+    step(probe);
+    if (probe.dead) { outcome = { kind: "die", after: k + 1, x: probe.x, y: probe.y }; return; }
+    if (probe.latched) {
+      const a = anchorAt(seed, probe.anchorIndex);
+      outcome = { kind: "catch", after: k + 1, x: a.x, y: a.y, index: probe.anchorIndex };
       return;
     }
   }
-  // Ran out of lookahead without either. Rare, and honest to say so.
-  const tip = flight[flight.length - 1];
-  if (tip) outcome = { kind: "open", x: tip.x, y: tip.y };
+  outcome = { kind: "open", after: 900, x: probe.x, y: probe.y };
 }
 
 /** Commit the picked frame. */
@@ -267,14 +290,23 @@ canvas.addEventListener("pointermove", (e) => {
   e.preventDefault();
 }, { passive: false });
 
-function endDrag(e) {
+/**
+ * Lifting the thumb commits. A CANCELLED pointer does not.
+ *
+ * pointercancel fires when the system takes the gesture away -- an incoming
+ * call, an edge swipe, a palm rejection. Committing there would release the
+ * tether at whatever point the thumb happened to be resting on, which is a
+ * decision the player never made, in a game where that decision is the entire
+ * input. Cancel now abandons the drag and leaves the run untouched.
+ */
+function endDrag(e, doCommit) {
   if (!dragging) return;
   dragging = false;
-  commit();
+  if (doCommit) commit();
   if (e) e.preventDefault();
 }
-canvas.addEventListener("pointerup", endDrag, { passive: false });
-canvas.addEventListener("pointercancel", endDrag, { passive: false });
+canvas.addEventListener("pointerup", (e) => endDrag(e, true), { passive: false });
+canvas.addEventListener("pointercancel", (e) => endDrag(e, false), { passive: false });
 
 // --- drawing ----------------------------------------------------------------
 /*
@@ -325,7 +357,7 @@ function draw() {
     const ax = sx(a.x), ay = sy(a.y);
     if (ay < -40 || ay > H + 40) continue;
     const spent = sim.spent.has(i);
-    const isCaught = outcome && outcome.kind === "catch" && outcome.index === i;
+    const isCaught = false;   // no pre-committed target: that was the answer key
     ctx.beginPath();
     ctx.arc(ax, ay, 9, 0, Math.PI * 2);
     ctx.strokeStyle = spent ? DIM : (isCaught ? AIM : MID);
@@ -368,65 +400,13 @@ function draw() {
    * points at it rather than letting the line simply vanish.
    */
   /*
-   * The reach, at the moment of the catch. Without this the picture lies: the
-   * flight can end well to one side of the anchor that catches it, because the
-   * hook reaches LATCH_RANGE -- about a third of the track's width -- and the
-   * result read as "my arc goes left but I somehow grab something on the
-   * right". Drawing the line the hook actually throws makes the connection
-   * legible instead of surprising.
+   * NOTHING IS DRAWN AT THE END OF THE ARC.
+   *
+   * The reach line and the ring/cross marker lived here. Both told the player
+   * the answer before they committed, which is what made the game a lookup --
+   * see REJECTED.md. The anchors are on screen and so is the arc; deciding
+   * whether one reaches the other is the player's job now.
    */
-  if (outcome && outcome.kind === "catch" && flight.length) {
-    const end = flight[flight.length - 1];
-    ctx.strokeStyle = "rgba(224,138,60,0.45)";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([2, 4]);
-    ctx.beginPath();
-    ctx.moveTo(sx(end.x), sy(end.y));
-    ctx.lineTo(sx(outcome.x), sy(outcome.y));
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  if (outcome) {
-    /*
-     * Clamp INTO the viewport on both axes. The track's side walls sit at
-     * exactly x=0 and x=100, which map to the left and right screen edges, so
-     * an outcome against a wall drew half off-screen -- the marker saying "this
-     * release kills you" was itself partly invisible, which is the one thing it
-     * could not afford to be.
-     */
-    const M = 16;
-    const rawX = sx(outcome.x);
-    const rawY = sy(outcome.y);
-    const ox = rawX < M ? M : (rawX > W - M ? W - M : rawX);
-    let oy = rawY;
-    const off = oy < 18 || oy > H - 18;
-    const die = outcome.kind === "die";
-    if (off) {
-      oy = oy < 18 ? 18 : H - 18;
-      // A hollow chevron at the edge: the outcome is real but off-screen.
-      ctx.beginPath();
-      ctx.moveTo(ox - 7, oy + (oy < H / 2 ? 9 : -9));
-      ctx.lineTo(ox, oy);
-      ctx.lineTo(ox + 7, oy + (oy < H / 2 ? 9 : -9));
-      ctx.strokeStyle = die ? FLOOR : HOT;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    } else if (die) {
-      // A cross: this release kills you.
-      ctx.strokeStyle = FLOOR;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(ox - 6, oy - 6); ctx.lineTo(ox + 6, oy + 6);
-      ctx.moveTo(ox + 6, oy - 6); ctx.lineTo(ox - 6, oy + 6);
-      ctx.stroke();
-    } else {
-      // A filled ring on the anchor you would reach.
-      ctx.beginPath();
-      ctx.arc(ox, oy, 12, 0, Math.PI * 2);
-      ctx.strokeStyle = HOT; ctx.lineWidth = 2.5; ctx.stroke();
-    }
-  }
 
   // Tether, from the anchor to wherever the thumb has put the release point.
   const marker = picked >= 0 ? futures[picked] : null;
@@ -512,4 +492,6 @@ window.__dbg = {
   futures: () => futures.length,
   flight: () => flight.length,
   outcome: () => (outcome ? outcome.kind : null),
+  flightLen: () => flight.length,
+  outcomeAfter: () => (outcome ? outcome.after : -1),
 };
