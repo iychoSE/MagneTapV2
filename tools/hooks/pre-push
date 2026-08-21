@@ -1,0 +1,88 @@
+#!/bin/sh
+#
+# The gate. Nothing reaches GitHub that has not passed the same checks CI would
+# have run.
+#
+# THIS HOOK IS THE PRIMARY VERIFICATION, NOT A CONVENIENCE. CI in this repo is
+# workflow_dispatch-only and deliberately so: GitHub Actions minutes are billed
+# on private repositories, per job, rounded up per job -- so the cheapest place
+# to run a full suite is the machine that already has the code checked out.
+# Running it here costs nothing and cannot be forgotten.
+#
+# Installed by `npm run hooks:install`, which points core.hooksPath at this
+# directory. It is NOT installed by cloning -- .git/hooks is not part of a
+# repository, which is the whole reason this file is tracked here instead.
+#
+# To bypass, deliberately and visibly:
+#
+#     SKIP_LOCAL_CI=1 git push
+#
+# That exists because there are real reasons to push unverified work -- a
+# docs-only typo, a branch you are pushing so someone else can look at it, a
+# machine mid-setup. It prints a warning you cannot miss, and if you use it, say
+# so in the commit message or PR body. An unverified push that claims to be
+# verified is the only outcome this whole arrangement cannot survive.
+
+set -u
+
+# --- deletions need no verification ------------------------------------------
+# git feeds pre-push one line per ref: "<local ref> <local sha> <remote ref>
+# <remote sha>". A deletion has an all-zero local sha and pushes no code.
+deletions_only=1
+saw_a_ref=0
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  saw_a_ref=1
+  case "$local_sha" in
+    *[!0]*) deletions_only=0 ;;
+  esac
+done
+
+if [ "$saw_a_ref" = "1" ] && [ "$deletions_only" = "1" ]; then
+  echo "pre-push: deleting a remote ref, no code to verify."
+  exit 0
+fi
+
+# --- the escape hatch ---------------------------------------------------------
+if [ "${SKIP_LOCAL_CI:-}" = "1" ]; then
+  echo ""                                                                     >&2
+  echo "  ############################################################"       >&2
+  echo "  ##"                                                                 >&2
+  echo "  ##  SKIP_LOCAL_CI=1 -- THE LOCAL GATE WAS NOT RUN."                 >&2
+  echo "  ##"                                                                 >&2
+  echo "  ##  This push has been verified by NOTHING. CI is on manual"        >&2
+  echo "  ##  dispatch in this repo, so there is no run waiting to catch"     >&2
+  echo "  ##  it either."                                                     >&2
+  echo "  ##"                                                                 >&2
+  echo "  ##  Say so in the commit message or PR body. Do not write a"        >&2
+  echo "  ##  passing receipt for a run that did not happen."                 >&2
+  echo "  ##"                                                                 >&2
+  echo "  ############################################################"       >&2
+  echo ""                                                                     >&2
+  exit 0
+fi
+
+# --- the gate -----------------------------------------------------------------
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+echo ""
+echo "pre-push: running the local gate (npm run verify:ci)."
+echo "          This is the real verification -- CI is dispatch-only. Bypass:"
+echo "          SKIP_LOCAL_CI=1 git push"
+echo ""
+
+if npm run verify:ci; then
+  echo ""
+  echo "pre-push: local gate passed. Pushing."
+  echo "          Put the receipt above in the commit message or PR body."
+  echo ""
+  exit 0
+fi
+
+echo ""                                                                      >&2
+echo "  PUSH REFUSED: the local gate failed."                                >&2
+echo ""                                                                      >&2
+echo "  Scroll up for the failing stage. Any stage listed as 'not run' was"  >&2
+echo "  not reached and has verified nothing."                               >&2
+echo ""                                                                      >&2
+exit 1

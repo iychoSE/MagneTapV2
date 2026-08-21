@@ -175,8 +175,14 @@ bound.
 - **Cap the documentation.** Roughly seven thousand lines of design docs against
   fifteen thousand lines of source, plus a handoff and a readme both too large to
   read. Keep the practice; cap the volume.
-- **CI on push, not on manual dispatch.** Otherwise the rigour is paid for and
-  never collected.
+- **Verification has to be COLLECTED, but it does not have to be collected on a
+  billed runner.** The predecessor's CI is `workflow_dispatch`-only and that
+  reads like a gap until you see the pre-push hook, which runs the whole suite
+  locally before anything reaches GitHub. That is the right shape: the gate is
+  free and unavoidable, and CI is a manual backstop for what a local run cannot
+  cover. Actions minutes are billed on private repositories, and per JOB rounded
+  up -- so a four-job matrix costs more than one sequential job doing the same
+  work.
 - **Changelog content policy:** only what the player controls. Nothing about what
   the track will do — spawn rules, ramps and thresholds are knowledge the game
   asks players to earn. The test is not "is it interesting" but **who acts on it**.

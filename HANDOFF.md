@@ -96,10 +96,16 @@ design/                BRIEF, GUARDRAILS, PREDECESSOR, MILESTONES, REJECTED
 - Develop on a feature branch, open a PR into `main`, squash merge.
 - After a squash merge, restart the branch from main:
   `git fetch origin main && git checkout -B <branch> origin/main`
-- **CI runs on push.** (The predecessor's was manual-dispatch only, which meant
-  the rigour was paid for and not collected. Do not repeat that.)
-- An unverified push that claims to be verified is the only outcome this
-  arrangement cannot survive. If you skip the local gate, say so in the PR body.
+- **CI is `workflow_dispatch`-only, deliberately, and the local pre-push hook is
+  the real gate.** Actions minutes are billed on private repositories and the
+  full suite is not cheap, so verification runs where it is free: on your
+  machine, before anything reaches GitHub. `npm run hooks:install` once per
+  clone. CI is the manual backstop for what a local run cannot cover -- a clean
+  environment, a different runner, cross-engine determinism -- so **dispatch it
+  before merging**, not on every push.
+- Bypass the local gate with `SKIP_LOCAL_CI=1 git push`, visibly, and say so in
+  the PR body. **An unverified push that claims to be verified is the only
+  outcome this arrangement cannot survive.**
 
 ---
 

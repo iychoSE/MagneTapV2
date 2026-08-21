@@ -114,7 +114,8 @@ can tell, the implementation is wrong — not the theory.
 - **Publish to the web game portals.** The build is already one self-contained
   offline file, which is exactly what that channel wants. Poki reports around
   100M monthly actives; portal revenue share runs 50–80%.
-- CI on push. Browser checks in CI.
+- Browser checks wired into the dispatchable CI job (see `HANDOFF.md` on why
+  CI is dispatch-only and the pre-push hook is the real gate).
 
 **The gate that decides the project:**
 
