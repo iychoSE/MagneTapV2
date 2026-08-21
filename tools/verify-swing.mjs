@@ -10,7 +10,7 @@
  */
 import {
   ANCHOR_SPACING, LATCH_RANGE, SWING_OMEGA,
-  anchorAt, createSim, press, release, step,
+  anchorAt, ballisticStep, createSim, press, projectRelease, release, step,
 } from "../packages/sim/dist/index.js";
 
 let failures = 0;
@@ -142,6 +142,139 @@ console.log("verify:swing\n");
   if (!s.dead || s.cause !== "fell-behind") fail("idle input dies", `cause=${s.cause} after ${frames} frames`);
   else if (frames > 1200) fail("idle input dies promptly", `survived ${(frames / 120).toFixed(1)}s doing nothing`);
   else pass("idle input dies", `${(frames / 120).toFixed(2)}s, cause=${s.cause}`);
+}
+
+// ---------------------------------------------------------------------------
+// 9. THE DRAWN TRAJECTORY IS THE REAL ONE
+//
+// The whole untimed design rests on the player choosing a release point by
+// looking at the arc it would produce. If the drawn arc and the flight actually
+// taken differ at all, the game is teaching a rule it does not honour -- which
+// is worse than drawing nothing, because the player would learn the lie.
+//
+// So this asserts BIT-IDENTICAL agreement, not closeness. There is no tolerance
+// here on purpose: the projection runs the same operations, in the same order,
+// on the same numbers, so any difference at all is a real divergence rather
+// than accumulated float error.
+// ---------------------------------------------------------------------------
+{
+  // Swing up to a latch, then compare a projection against reality.
+  const s = createSim(0x51EED);
+  press(s);
+  while (!s.dead && !s.latched) step(s);
+  for (let i = 0; i < 40; i++) step(s);      // swing a while, so uy is interesting
+
+  if (!s.latched) {
+    fail("projection fixture reaches a latch", `dead=${s.dead} cause=${s.cause}`);
+  } else {
+    const HORIZON = 240;
+    const predicted = projectRelease(s, HORIZON);
+
+    // Now actually do it.
+    const actual = [];
+    release(s);
+    for (let i = 0; i < predicted.length; i++) {
+      step(s);
+      actual.push({ x: s.x, y: s.y, vx: s.vx, vy: s.vy });
+      if (s.dead) break;
+    }
+
+    let firstDiff = -1;
+    const n = Math.min(predicted.length, actual.length);
+    for (let i = 0; i < n; i++) {
+      const p = predicted[i], a = actual[i];
+      if (p.x !== a.x || p.y !== a.y || p.vx !== a.vx || p.vy !== a.vy) { firstDiff = i; break; }
+    }
+
+    if (predicted.length === 0) {
+      fail("projection returns a flight", "empty");
+    } else if (firstDiff >= 0) {
+      const p = predicted[firstDiff], a = actual[firstDiff];
+      fail("the drawn trajectory IS the flight taken",
+        `diverged at frame ${firstDiff} of ${n}: predicted (${p.x},${p.y}) actual (${a.x},${a.y})`);
+    } else if (n < 30) {
+      fail("the projection covers a useful horizon", `only ${n} frames agreed on`);
+    } else {
+      pass("the drawn trajectory IS the flight taken", `${n} frames, bit-identical`);
+    }
+
+    // Control: a projection that drifts must be caught. Re-run the comparison
+    // against a deliberately-wrong integration -- gravity off by one ulp-ish
+    // amount -- and confirm the equality above would have gone red.
+    {
+      const s2 = createSim(0x51EED);
+      press(s2);
+      while (!s2.dead && !s2.latched) step(s2);
+      for (let i = 0; i < 40; i++) step(s2);
+      const good = projectRelease(s2, 60);
+
+      const bad = [];
+      const q = { x: s2.x, y: s2.y, vx: s2.vx, vy: s2.vy };
+      for (let i = 0; i < 60; i++) {
+        ballisticStep(q);
+        q.vy = q.vy - 1e-12;                 // the drift this check exists to catch
+        bad.push({ x: q.x, y: q.y, vx: q.vx, vy: q.vy });
+      }
+      const caught = good.some((g, i) => bad[i] && (g.x !== bad[i].x || g.y !== bad[i].y));
+      if (!caught) fail("CONTROL: a drifting projection is detected", "an injected 1e-12 drift compared equal");
+      else pass("control: a drifting projection is detected");
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 10. The release angle trades height for lateral travel, and cannot buy both
+//
+// This is the game's central claim -- recorded in REJECTED.md, arrived at by
+// the bot's first strategy failing. If it ever stops being true, the design has
+// lost its reason to exist and should find out here rather than in a playtest.
+// ---------------------------------------------------------------------------
+{
+  const s = createSim(0xA11CE);
+  press(s);
+  while (!s.dead && !s.latched) step(s);
+
+  // Sample release points around one revolution, recording peak height gained
+  // and total lateral travel for each.
+  const samples = [];
+  for (let k = 0; k < 60; k++) {
+    const probe = createSim(0xA11CE);
+    press(probe);
+    while (!probe.dead && !probe.latched) step(probe);
+    for (let i = 0; i < k * 5; i++) step(probe);
+    if (!probe.latched) continue;
+    const x0 = probe.x, y0 = probe.y;
+    const flight = projectRelease(probe, 300);
+    if (flight.length < 5) continue;
+    let peak = 0, lateral = 0;
+    for (const f of flight) {
+      if (f.y - y0 > peak) peak = f.y - y0;
+      const d = f.x - x0 < 0 ? x0 - f.x : f.x - x0;
+      if (d > lateral) lateral = d;
+    }
+    samples.push({ peak, lateral });
+  }
+
+  if (samples.length < 20) {
+    fail("tradeoff sampling produced data", `${samples.length} samples`);
+  } else {
+    const maxPeak = samples.reduce((a, b) => (b.peak > a.peak ? b : a));
+    const maxLat = samples.reduce((a, b) => (b.lateral > a.lateral ? b : a));
+    // The release that maximises height must NOT also maximise lateral travel.
+    const bothAtOnce = maxPeak === maxLat;
+    // And the height-maximising release must be measurably poor laterally.
+    const ratio = maxPeak.lateral / maxLat.lateral;
+    if (bothAtOnce) {
+      fail("height and lateral travel are a genuine tradeoff",
+        "the same release point maximises both -- greed has saturated");
+    } else if (ratio > 0.7) {
+      fail("the tradeoff is steep enough to be a decision",
+        `best-height release still gets ${(ratio * 100).toFixed(0)}% of best lateral`);
+    } else {
+      pass("height and lateral travel are a genuine tradeoff",
+        `best-height release reaches only ${(ratio * 100).toFixed(0)}% of best lateral`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

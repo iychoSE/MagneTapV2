@@ -43,8 +43,8 @@
  * ---------------------------------------------------------------------------
  */
 import {
-  CAM_FOLLOW, GRAVITY, LATCH_RANGE, SWING_OMEGA, TRACK_MAX, TRACK_MIN,
-  anchorAt, createSim, press, release, step,
+  ANCHOR_SPACING, ANCHOR_Y0, LATCH_BEHIND, LATCH_RANGE,
+  anchorAt, ballisticStep, createSim, floorStep, press, release, step,
 } from "../../packages/sim/dist/index.js";
 
 /** How close the projected flight must pass to count as reaching an anchor. */
@@ -56,48 +56,39 @@ const PROJECT_FRAMES = 500;
  * If we released this frame, would the flight pass within reach of `target`?
  * Returns the closest approach, in units.
  *
- * Mirrors the sim's airborne integration exactly -- same order of operations,
- * same wall clamping -- because a projection that disagrees with the simulation
- * is worse than no projection at all.
+ * USES THE SIMULATION'S OWN INTEGRATION. This function previously carried its
+ * own copy of the airborne step, plus a hardcoded 0.22 for the scroll floor --
+ * a duplicate that would have desynced silently the first time that constant
+ * moved. `ballisticStep` and `floorStep` are now shared, so a projection that
+ * disagrees with the simulation is no longer expressible.
  */
 function closestApproachAfterRelease(s, target) {
-  const speed = SWING_OMEGA * s.r;
-  let x = s.x;
-  let y = s.y;
-  let vx = s.spin * -s.uy * speed;
-  let vy = s.spin * s.ux * speed;
+  const p = { x: s.x, y: s.y, vx: s.vx, vy: s.vy };
   let camY = s.camY;
   let best = Infinity;
 
   for (let i = 0; i < PROJECT_FRAMES; i++) {
-    vy = vy - GRAVITY;
-    x = x + vx;
-    y = y + vy;
-    if (x < TRACK_MIN) { x = TRACK_MIN; if (vx < 0) vx = 0; }
-    if (x > TRACK_MAX) { x = TRACK_MAX; if (vx > 0) vx = 0; }
+    ballisticStep(p);
+    camY = floorStep(camY, p.y);
 
-    const target_ = y - CAM_FOLLOW;
-    const floor = camY + 0.22;
-    camY = target_ > floor ? target_ : floor;
-
-    const dx = x - target.x;
-    const dy = y - target.y;
+    const dx = p.x - target.x;
+    const dy = p.y - target.y;
     const d = Math.sqrt(dx * dx + dy * dy);
     if (d < best) best = d;
 
-    if (y < camY) break;          // died on the way; anything after is fiction
+    if (p.y < camY) break;        // died on the way; anything after is fiction
   }
   return best;
 }
 
 /** The lowest-indexed anchor above the player that has not been spent. */
 function nextTarget(s) {
-  const from = Math.floor((s.y - 26) / 40);
+  const from = Math.floor((s.y - ANCHOR_Y0) / ANCHOR_SPACING);
   for (let i = Math.max(0, from); i < from + 6; i++) {
     if (s.spent.has(i)) continue;
     if (i === s.anchorIndex) continue;
     const a = anchorAt(s.seed, i);
-    if (a.y > s.y - 4) return a;
+    if (a.y > s.y - LATCH_BEHIND) return a;
   }
   return null;
 }

@@ -212,6 +212,82 @@ export function release(s: SimState): void {
   }
 }
 
+/**
+ * Anything that flies. `SimState` satisfies this structurally, which is the
+ * point: the projection and the simulation operate on the same shape.
+ */
+export interface Ballistic {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+/**
+ * Advance one airborne frame.
+ *
+ * THIS IS THE ONLY BALLISTIC INTEGRATION IN THE PROJECT, and it must stay that
+ * way. It was extracted because there were already two copies -- the simulation
+ * and the reference bot's aiming projection -- and M1 was about to add a third
+ * in the renderer, to draw the arc the player is choosing.
+ *
+ * Three copies of the same physics means three chances to disagree, and only
+ * one of them is the truth. A drawn trajectory that differs from the flight the
+ * player actually takes is worse than drawing nothing: it teaches a rule the
+ * game does not honour. Sharing the function makes that class of bug
+ * unrepresentable rather than merely tested for.
+ */
+export function ballisticStep(p: Ballistic): void {
+  p.vy = p.vy - GRAVITY;
+  p.x = p.x + p.vx;
+  p.y = p.y + p.vy;
+
+  // Side walls stop you without killing you. Being killed by the edge of the
+  // world is not a decision the player made.
+  if (p.x < TRACK_MIN) { p.x = TRACK_MIN; if (p.vx < 0) p.vx = 0; }
+  if (p.x > TRACK_MAX) { p.x = TRACK_MAX; if (p.vx > 0) p.vx = 0; }
+}
+
+/**
+ * Advance the rising floor one frame. Monotonic by construction: the result is
+ * never below the previous value plus the minimum scroll.
+ */
+export function floorStep(camY: number, y: number): number {
+  const target = y - CAM_FOLLOW;
+  const floor = camY + SCROLL_MIN;
+  return target > floor ? target : floor;
+}
+
+/**
+ * The flight the player would take if they released this frame.
+ *
+ * THIS IS THE CENTRAL FUNCTION OF THE UNTIMED DESIGN. The player drags around
+ * the arc, this is drawn, and they let go when they like what they see. The
+ * height-versus-lateral tradeoff is invisible until something renders it, and
+ * this is the something.
+ *
+ * Exact by construction rather than by approximation: while latched, `vx`/`vy`
+ * already hold the live tangential velocity, and `release()` does not touch
+ * them. So projecting is the same arithmetic, in the same order, on the same
+ * numbers -- and `verify:swing` asserts the two agree bit for bit, with a
+ * control that fails when they are allowed to drift apart.
+ *
+ * Returns positions only. What to draw with them is the renderer's business.
+ */
+export function projectRelease(s: SimState, frames: number): Ballistic[] {
+  const p: Ballistic = { x: s.x, y: s.y, vx: s.vx, vy: s.vy };
+  const out: Ballistic[] = [];
+  let camY = s.camY;
+  for (let i = 0; i < frames; i++) {
+    ballisticStep(p);
+    camY = floorStep(camY, p.y);
+    out.push({ x: p.x, y: p.y, vx: p.vx, vy: p.vy });
+    // Past the floor the flight is fiction -- the run would already be over.
+    if (p.y < camY) break;
+  }
+  return out;
+}
+
 /** Advance exactly one 1/120 step. */
 export function step(s: SimState): void {
   if (s.dead) return;
@@ -245,22 +321,10 @@ export function step(s: SimState): void {
     s.vx = s.spin * -s.uy * speed;
     s.vy = s.spin * s.ux * speed;
   } else {
-    s.vy = s.vy - GRAVITY;
-    s.x = s.x + s.vx;
-    s.y = s.y + s.vy;
-
-    // Side walls stop you without killing you. Being killed by the edge of the
-    // world is not a decision the player made.
-    if (s.x < TRACK_MIN) { s.x = TRACK_MIN; if (s.vx < 0) s.vx = 0; }
-    if (s.x > TRACK_MAX) { s.x = TRACK_MAX; if (s.vx > 0) s.vx = 0; }
+    ballisticStep(s);
   }
 
-  // The bottom edge rises at least SCROLL_MIN, and tracks a climbing player.
-  // Monotonic by construction: it is never assigned anything below its own
-  // previous value plus the floor.
-  const target = s.y - CAM_FOLLOW;
-  const floor = s.camY + SCROLL_MIN;
-  s.camY = target > floor ? target : floor;
+  s.camY = floorStep(s.camY, s.y);
 
   s.frame = s.frame + 1;
 
