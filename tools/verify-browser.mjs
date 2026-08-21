@@ -76,13 +76,20 @@ for (const vp of VIEWPORTS) {
     const send = (t, x, y) => c.dispatchEvent(new PointerEvent(t, {
       pointerId: 9, bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y,
     }));
+    const settle = async () => {
+      // Committing now ANIMATES. Wait for the flight to land before the next
+      // drag, or the taps land during playback and are read as skip requests.
+      for (let i = 0; i < 240 && window.__dbg.phase() === "flying"; i++) {
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+    };
     for (let k = 0; k < 8 && !window.__dbg.latched(); k++) {
       send("pointerdown", r.width * 0.5, r.height * 0.6);
       send("pointermove", r.width * 0.5, r.height * 0.45);
       send("pointerup", r.width * 0.5, r.height * 0.45);
+      await settle();
       await new Promise((res) => requestAnimationFrame(res));
     }
-    await new Promise((res) => requestAnimationFrame(res));
   });
 
   const onArc = await page.evaluate(() => ({
@@ -234,6 +241,9 @@ for (const vp of VIEWPORTS) {
       send("pointerdown", r.width * 0.5, r.height * 0.55);
       send("pointermove", r.width * 0.5, r.height * 0.42);
       send("pointerup", r.width * 0.5, r.height * 0.42);
+      for (let i = 0; i < 240 && window.__dbg.phase() === "flying"; i++) {
+        await new Promise((res) => requestAnimationFrame(res));
+      }
       await new Promise((res) => requestAnimationFrame(res));
     }
     return { start, end: window.__dbg.events(), dist: window.__dbg.distance(), dead: window.__dbg.dead() };
@@ -245,6 +255,51 @@ for (const vp of VIEWPORTS) {
     fail(`committing advances the run @ ${vp.name}`, `distance still ${played.dist}`);
   } else {
     pass(`a drag commits and the run advances @ ${vp.name}`, `${played.end} events, ${Math.floor(played.dist)}m`);
+  }
+
+  /*
+   * THE AVATAR ACTUALLY MOVES.
+   *
+   * The defect this replaces was total: committing a decision jumped the state
+   * straight to the next one, so nothing on screen ever travelled. A game about
+   * a trajectory in which you never watch the trajectory. It produced "boring
+   * interaction, no animation, confusing and not intuitive" in one report,
+   * because it is one defect.
+   *
+   * Asserting the phase exists is not enough -- that would pass on a playback
+   * that renders one frame and stops. This samples the player's POSITION across
+   * the flight and requires it to trace a path of real length.
+   */
+  const motion = await page.evaluate(async () => {
+    const c = document.getElementById("c");
+    const r = c.getBoundingClientRect();
+    const send = (t, x, y) => c.dispatchEvent(new PointerEvent(t, {
+      pointerId: 7, bubbles: true, cancelable: true, clientX: r.left + x, clientY: r.top + y,
+    }));
+    // Earlier checks have almost certainly spent the budget and ended the run,
+    // and pointerdown is inert on the run-over screen. Start a fresh attempt.
+    if (window.__dbg.phase() === "over") {
+      document.getElementById("again").click();
+      await new Promise((res) => requestAnimationFrame(res));
+    }
+    send("pointerdown", r.width * 0.5, r.height * 0.5);
+    send("pointermove", r.width * 0.62, r.height * 0.34);
+    send("pointerup", r.width * 0.62, r.height * 0.34);
+    let sawFlying = 0, maxTrail = 0;
+    for (let i = 0; i < 300; i++) {
+      await new Promise((res) => requestAnimationFrame(res));
+      if (window.__dbg.phase() === "flying") { sawFlying++; maxTrail = Math.max(maxTrail, window.__dbg.trail()); }
+      else if (sawFlying) break;
+    }
+    return { sawFlying, maxTrail };
+  });
+
+  if (motion.sawFlying === 0) {
+    fail(`committing plays the flight out @ ${vp.name}`, "never entered the flying phase -- the state jumped");
+  } else if (motion.maxTrail < 12) {
+    fail(`the avatar travels a real path @ ${vp.name}`, `trail reached only ${motion.maxTrail} positions`);
+  } else {
+    pass(`committing plays the flight out @ ${vp.name}`, `${motion.sawFlying} animated frames, trail ${motion.maxTrail}`);
   }
 
   // --- the touch target clears the research floor ---

@@ -181,6 +181,33 @@ course in front of you. Before, greed had neither a reason nor a downside.
 Whether it is FUN is a separate question and still unanswered. This says only
 that the systems-level defect is gone.
 
+**No playback at all. Committing jumped the state.** From M1 until now, letting
+go advanced the simulation straight to the next decision point. The avatar never
+travelled: you dragged, you lifted, and you were somewhere else.
+
+Owner, second report: **"Boring interaction, no animation, confusing and not
+intuitive, design is bad."** Four complaints, one defect. A game whose entire
+subject is a trajectory never once showed a trajectory being flown.
+
+It came directly from dropping real-time. Removing the clock removed *time*, and
+with it any notion of playback -- a consequence nobody noticed because every
+check measured state rather than motion, and state was always correct.
+
+Replaced with: deliberate untimed, then WATCH IT HAPPEN. The swing carries round
+to the release point, the tether snaps, the flight arcs away with a trail, and
+the catch lands with a flash and five frames of hitstop. Measured at ~134
+animated frames per decision, about 2.2 seconds. Tap to skip, because an
+impatient player must never be made to sit through an animation they have
+already understood.
+
+`verify:browser` now samples the avatar's position across a flight and requires
+a real path, control-tested against the jumping version. Asserting the phase
+existed would have passed on a playback that renders one frame and stops.
+
+**The lesson is about the checks, not the animation.** Sixty-seven checks were
+green on a build with no motion in it, because every one of them asked whether
+the state was right and none asked whether anything moved.
+
 ## Teaching and onboarding
 
 *(nothing yet)*
