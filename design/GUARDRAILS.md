@@ -209,7 +209,35 @@ it.**
 
 ---
 
-## 10. What is explicitly NOT a guardrail yet
+## 10. Nothing may punish absence, and nothing bought may touch a run
+
+Two rules from the retention review. Both are guardrails rather than preferences,
+because both are cheap to violate and expensive to reverse.
+
+**Absence creates content; it never destroys progress.** Every course ever
+generated stays playable forever. A player gone a month returns to thirty things
+to play, not thirty things they lost. Nothing earned may be removed by time.
+
+That rules out, permanently: **streaks, energy, expiring rewards, expiring
+courses, catch-up systems and grace periods.** The last two are not omissions —
+catch-up exists to repair damage from missed days, and if nothing is lost there
+is nothing to repair. Their absence is the feature.
+
+> **Never build a mechanic whose failure mode is abandonment.** A streak's
+> failure mode is not a missed day, it is the player never coming back, because
+> the only thing they were protecting is gone. Test every retention idea by
+> asking what it does to someone who missed a week.
+
+**Nothing purchasable may affect a verified run.** Not attempts, not position,
+not score, not the physics. The board being unfakeable is the only defensible
+asset this project has, and its credibility cannot be restored once spent. Sell
+expression and additional authored content — never access, advantage or patience.
+
+Both rules have a shared enemy: **optimising for daily active users.** DAU
+rewards exactly what is banned above, so it must not be the target. Measure
+return-after-a-break instead.
+
+## 11. What is explicitly NOT a guardrail yet
 
 Stated so nobody treats a v1 decision as sacred:
 

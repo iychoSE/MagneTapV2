@@ -251,7 +251,12 @@ way that hurts.
 
 ## Scoring
 
-**A fixed budget of anchors. Maximise distance.**
+**A fixed budget of anchors. Maximise distance. Unlimited attempts.**
+
+The day is scored on your **best** run, and the number of attempts it took is
+shown beside it as a badge. A skill game scored on one attempt measures variance
+rather than skill — and "847m, first try" is then a second, harder achievement
+layered on the same run at no extra cost.
 
 ```
 score = floor(distance × DISTANCE_WEIGHT) + graze points
@@ -272,7 +277,8 @@ because `DIRECTION.md` records that daily physics golf already ships.
 there is no mashing — but there is *exhaustive search*, a player who tries every
 release point rather than reading the course. That is not cheating and it should
 not be punished; it is how a beginner learns. **The gate is that it must not be
-faster than judgement**, or the game is a chore. Measure it.
+faster than judgement**, or the game is a chore. Measure it: if attempts-to-clear
+*rises* with player tenure, search is beating reading and the design has failed.
 
 ---
 
@@ -297,6 +303,13 @@ scale indefinitely:
 pure function of the date and the namespace string — see `GUARDRAILS.md` §2 for
 why that string can never change once the first one has run.
 
+**Every course stays playable forever.** Courses do not expire. That scarcity was
+borrowed from Wordle, which needed it because a word puzzle has an *answer* and
+an answer can be spoiled — whereas knowing where the anchors sit does not solve a
+course, since executing the route is the whole game. So the archive is free
+content, and **absence produces a backlog rather than a loss.** A player gone a
+month comes back to thirty courses waiting.
+
 **The share artifact is not a feature, it is the distribution.** A score
 recruits nobody. A bounded result does:
 
@@ -304,6 +317,11 @@ recruits nobody. A bounded result does:
 Course 214 · 847m · 6 anchors
 ◉◉◉◯◉◉
 ```
+
+**The marks must encode the shape of the run, not decorate the number.** Wordle's
+grid worked because it showed how the struggle went while revealing nothing; a
+bare distance does neither. Per-anchor efficiency as filled and hollow marks
+carries the story and gives away no course layout.
 
 Spoiler-free, one line, legible to someone who has never played. **Design it
 before the leaderboard**, because the board retains players the share brings and
@@ -337,10 +355,15 @@ daily has one generous anchor and no hazards, with the exit trajectory drawn. Th
 is the tutorial. Nothing is timed, so a player who stops to look at it loses
 nothing — **which is a teaching advantage the twitch version could never have.**
 
-**Run-over screen** shows the distance, the budget spent, the personal best and
-the share line. When the gap to a better run is small, say so — *"7m short of
-your best"*. When it is large, say something else; a delta always shown teaches
-players the readout is decoration.
+**The run-over screen must name where the distance was lost, not just how much.**
+*"You left 40m at anchor four"* sends the player away with an intention; a score
+sends them away with a number, and only one of those survives a closed tab. This
+is the step the whole return loop rests on.
+
+It also shows the budget spent, the personal best and the share line. When the
+gap to a better run is small, say so — *"7m short of your best"*. When it is
+large, say something else; a delta always shown teaches players the readout is
+decoration.
 
 **Draw the personal best on the course.** A line to run at, visible in advance.
 

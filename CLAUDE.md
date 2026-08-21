@@ -146,6 +146,11 @@ The licence is `All rights reserved`, deliberately. See `LICENSE`.
 
 ---
 
+## Answering the owner
+
+**End every response with a short TL;DR** — a few lines, readable on a phone. The
+detail goes above it, never inside it.
+
 ## Where to look
 
 | For | Read |

@@ -39,6 +39,10 @@ deliberation, so dropping real-time cost it nothing. See `DIRECTION.md`.
 - The untimed input grammar from `BRIEF.md` — tap an anchor, drag to choose the
   release, lift to commit.
 - One self-contained offline HTML file. Play it on a real phone, not an emulator.
+- **Unlimited attempts, best run scored, attempt count shown.** Small, and it
+  changes what the whole game measures.
+- **The run-over screen names where distance was lost.** The return loop rests on
+  this one line; it is not polish.
 
 **Gate, both halves:**
 
@@ -63,8 +67,13 @@ building anything on top.
 **About a week.**
 
 - Fixed anchor budget, distance scoring, graze.
+- **The archive: every past course permanently playable.** Nearly free, and it is
+  the content strategy rather than a convenience — without it the game offers
+  about sixty seconds a day.
+- **Suspend and resume mid-run.** The state is a seed plus an integer array.
 - Run-over screen, personal best, personal best drawn on the course.
-- **The share line.** `Course 214 · 847m · 6 anchors ◉◉◉◯◉◉`
+- **The share line**, encoding the run's shape rather than its number — a bare
+  distance recruits nobody, and this gates the gate below.
 
 **Gate.** Of testers who finish a run, **at least one in three sends the share
 line to somebody** without being asked to.
