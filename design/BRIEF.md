@@ -1,13 +1,37 @@
 # The game
 
-A one-button magnetic swing runner for portrait mobile. The world scrolls. You
-fall. You **hold** to latch onto a magnetic anchor and swing around it, and you
-**let go** to fly off along the tangent. A run lasts 20–90 seconds and the
+A one-button grappling-hook runner for portrait mobile. The world scrolls. You
+fall. You **hold** to throw your line at an anchor ring and swing around it, and
+you **let go** to sling off along the tangent. A run lasts 20–90 seconds and the
 restart is instant.
 
 > **Hold to latch. Let go to fly.**
 
 That is the whole control and the whole rule. There is nothing to remember.
+
+## Why a grapple, and not a magnet
+
+The mechanic did not change when the theme did — **there was never any magnetism
+in the simulation.** No polarity, no attraction, no field: the sim models a point
+on a rotating tether and a ballistic arc, and the word "magnetic" was doing
+nothing but sitting in the prose. The retheme cost one string.
+
+What the grapple BUYS is the thing this whole project exists for: removing what
+a player has to recall. Three rules that a magnet needed a sentence to explain
+now explain themselves from the picture.
+
+| rule | as a magnet | as a rope |
+| --- | --- | --- |
+| `LATCH_RANGE` — you can only reach so far | "the field has a radius" | a rope is only so long |
+| a spent anchor cannot be taken twice | needs a reason inventing | the hook tore it out |
+| **exit speed rises with tether length** | needs `v = ω·r` taught | anyone who has been on a swing knows a longer rope carries further |
+
+That last row matters most. Exit speed scaling with radius **is** the risk/reward
+economy of this game, and under the magnet it was a fact the player had to be
+taught. On a rope it is something they already believe before they start.
+
+The code needed no renaming either: `latch`, `anchor` and `tether` were already
+the right words. Only the seed namespace and the package name changed.
 
 ---
 
@@ -58,10 +82,15 @@ entire margin between "instant" and "laggy".
 | **Bar** | a solid bar across part of the track | kills on contact; grazes pay |
 | **Gate** | two bars with an opening | a bar you must thread rather than avoid |
 | **Drifter** | an anchor that slides laterally | a moving latch point |
-| **Chargeplate** | a wide plate | kills, and repels the player while tethered nearby |
+| **Cutter** | a spinning blade | kills on contact — and severs your line if the tether sweeps across it |
 
 **Shape carries the meaning: rings are for you, bars are against you.** Do not
 add an object that is both.
+
+The Cutter replaced a magnet-era "chargeplate" that repelled you while tethered.
+It is a better object for the same slot: it threatens **the line** rather than
+the player, which makes the tether itself something to steer, and it needs no
+explaining — a blade near a rope is not a concept anyone has to be taught.
 
 ---
 

@@ -53,9 +53,13 @@ The daily seed is a pure function of the UTC date and a namespace string. Change
 that string and **every daily track ever produced is regenerated and every daily
 leaderboard entry is orphaned.**
 
-**Pick the namespace when the game has its final name, before the first public
-daily. Until then it may change freely. After that it may never change, including
-if the game is renamed.**
+**It is now `latchline:v1:`, and that was the last free moment to set it.** The
+string changed twice while nothing had shipped — once at the pivot, once when the
+game got its real name — which was fine, because no public daily has ever run.
+
+**From the first public daily onward it may never change, including if the game
+is renamed again.** If the name changes after that, the namespace keeps saying
+`latchline` forever, and that is the correct outcome rather than a wart to tidy.
 
 ---
 

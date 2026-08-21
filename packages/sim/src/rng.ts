@@ -24,9 +24,11 @@ export function hashString(s: string): number {
  *
  * The namespace is part of the hash, so changing it regenerates every daily
  * track ever produced and orphans every daily leaderboard entry. It was renamed
- * with the game because nothing has shipped yet -- after launch this string is
- * frozen forever, whatever the game is called.
+ * twice while nothing had shipped: once with the pivot, once when the game got
+ * its real name. NO PUBLIC DAILY HAS EVER RUN, so this was the last free moment
+ * to set it. From the first public daily onward it is frozen forever, whatever
+ * the game is later called.
  */
 export function dailySeed(isoDate: string): number {
-  return hashString(`magnetap2:v0-dev:${isoDate}`);
+  return hashString(`latchline:v1:${isoDate}`);
 }

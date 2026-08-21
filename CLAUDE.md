@@ -1,6 +1,6 @@
-# Working on MagneTap V2
+# Working on Latchline
 
-A one-button magnetic swing runner for portrait mobile. **Hold to latch, let go
+A one-button grappling-hook runner for portrait mobile. **Hold to latch, let go
 to fly.** This file is the set of rules that are expensive to rediscover. It is
 loaded automatically every session, so it stays short on purpose — the reasoning
 lives in the documents named at the bottom, and you should read those **on
