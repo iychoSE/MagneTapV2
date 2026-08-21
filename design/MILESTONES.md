@@ -36,16 +36,27 @@ bug found at M0 costs an hour and the same bug found at M4 costs a fortnight.
 - Runtime error surfacing and local storage in from the start.
 - Play it on a real phone. Not an emulator.
 
-**Gate — and this is the most important gate in the document.** Hand the file to
-three people who have never seen it, say *"it's a one-button game, here's my
-phone"*, and stop talking.
+**Gate — and it changed, because the original one stopped being able to fail.**
 
-> **Do they work out what the button does inside ten seconds, without being
-> told?**
+It used to ask whether three strangers work out what the button does inside ten
+seconds. With a grapple they will, instantly — and that proves nothing except
+that the mechanic is familiar, which `COMPETITION.md` establishes is the problem
+rather than the evidence. A gate that cannot fail is not a gate.
 
-If not, the entire premise of the pivot has failed and no amount of content will
-fix it. That is a real possible outcome, and it is worth knowing in week two
-rather than month six.
+The replacement, which can:
+
+> Hand it to three people **who have played Stickman Hook** — a game with 200M+
+> downloads that made this exact control scheme canonical. After two minutes, can
+> they name, unprompted, **one thing this does that that one did not?**
+
+If nobody can, the game has no reason to exist and no amount of polish will
+create one. Worth knowing in week two rather than month six.
+
+**Which means M1 has to make the differences visible, not merely present.**
+Spent anchors and the release-angle tradeoff are both in the physics today and
+neither is legible: a player cannot see an anchor is consumed until one fails to
+catch, and cannot see the height/lateral tradeoff at all. If they are the answer
+to the gate above, M1 has to draw them.
 
 ---
 
@@ -111,6 +122,13 @@ can tell, the implementation is wrong — not the theory.
 
 - PWA manifest, install prompt, share card built on the daily seed.
 - Server deployed, leaderboard live.
+
+> **These two may need to move earlier — see `COMPETITION.md`.** They are placed
+> here on the reasoning that retention machinery follows a working loop. But the
+> shared daily seed plus a replay-verified board is the *only* differentiator
+> that survived the competitive review, and a differentiator is not a retention
+> garnish. If M1's gate comes back "no, I can't name a difference", the answer is
+> probably to pull the daily and the board forward rather than to polish.
 - **Publish to the web game portals.** The build is already one self-contained
   offline file, which is exactly what that channel wants. Poki reports around
   100M monthly actives; portal revenue share runs 50–80%.

@@ -55,6 +55,7 @@ points but carried no penalty for over-committing at any reaction speed, so
 | What cannot change, and why | [`design/GUARDRAILS.md`](design/GUARDRAILS.md) |
 | The plan, and the gates that can stop it | [`design/MILESTONES.md`](design/MILESTONES.md) |
 | What the predecessor taught, and what carries | [`design/PREDECESSOR.md`](design/PREDECESSOR.md) |
+| **The field, and where this actually stands** | [`design/COMPETITION.md`](design/COMPETITION.md) |
 | Ideas already tried and killed here | [`design/REJECTED.md`](design/REJECTED.md) |
 | Repo map, workflow, conventions | [`HANDOFF.md`](HANDOFF.md) |
 

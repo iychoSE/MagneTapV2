@@ -36,7 +36,8 @@ be recalled under pressure — and the second, because reaching further *is* the
 trajectory rather than a number.
 
 `design/PREDECESSOR.md` carries what it taught. **Read it before proposing any
-mechanic.**
+mechanic.** `design/COMPETITION.md` carries who else ships this mechanic — and
+the answer is a great many people, which decides what this project has to be.
 
 > The first MagneTap is a private repository. If you have it checked out
 > alongside this one, its `seed/` directory holds the full-fidelity version of

@@ -144,6 +144,7 @@ The licence is `All rights reserved`, deliberately. See `LICENSE`.
 | The game — mechanic, physics, scoring, screens | `design/BRIEF.md` |
 | What cannot change, and why | `design/GUARDRAILS.md` |
 | What the predecessor measured and killed | `design/PREDECESSOR.md` |
+| **Who else ships this, and what survives** | `design/COMPETITION.md` |
 | What has died *here* | `design/REJECTED.md` |
 | The plan and the gates that can stop it | `design/MILESTONES.md` |
 | The project, repo map, workflow | `HANDOFF.md` |
