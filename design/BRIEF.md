@@ -148,6 +148,31 @@ v       = tangent * (SWING_SPEED_PER_UNIT_RADIUS * r)
 **Exit speed is linear in the latch radius, by construction.** That single
 multiply is the entire risk/reward economy of the game.
 
+### The release angle is the game's central tradeoff — found, not designed
+
+Discovered while writing the reference bot at M0, and recorded here because it
+is the strongest evidence so far that this pivot was worth making.
+
+Exit velocity is `spin * (-uy, ux) * omega * r`. So the point in the arc where
+you let go decides how that speed is split between up and sideways:
+
+| release nearer... | buys | costs |
+|---|---|---|
+| the top of the arc | **height** — the rising floor does not catch you | **lateral travel** — you cannot reach the next anchor |
+| the side of the arc | **lateral travel** | **height** |
+
+You need both. One angle has to buy both. **Every degree spent on one is taken
+from the other, so it cannot saturate** — unlike a reward that is simply worth
+more the harder you reach, which is the shape that failed in the predecessor
+(`PREDECESSOR.md` A3).
+
+Measured at M0: a bot releasing for maximum height managed **two latches before
+dying, on every seed**. One that aims its release at the next anchor averages
+**7.3**. Full write-up in `REJECTED.md`.
+
+**Do not tune this away.** If a change makes one end of the arc simply better
+than the other, the game has lost the thing it was built for.
+
 ### Angular speed and radius — the one decision to make early
 
 The scheme above uses **one fixed angular speed for every radius**. That is the

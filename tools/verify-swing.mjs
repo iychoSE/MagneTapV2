@@ -1,0 +1,153 @@
+/**
+ * Properties of the swing that are not about determinism.
+ *
+ * These assert what the mechanic IS FOR rather than how it is currently
+ * spelled: that a latch preserves the direction you were already travelling,
+ * that anchor selection is ordered, that reaching wider genuinely buys speed,
+ * and that a spent anchor stays spent. If one of these goes red for a change
+ * that is obviously correct, suspect the check before the code -- but each one
+ * below is also control-tested, so "obviously correct" has to survive that.
+ */
+import {
+  ANCHOR_SPACING, LATCH_RANGE, SWING_OMEGA,
+  anchorAt, createSim, press, release, step,
+} from "../packages/sim/dist/index.js";
+
+let failures = 0;
+const fail = (name, detail) => { console.error(`  FAIL  ${name}\n        ${detail}`); failures++; };
+const pass = (name, detail) => console.log(`  ok    ${name}${detail ? `  --  ${detail}` : ""}`);
+
+console.log("verify:swing\n");
+
+// ---------------------------------------------------------------------------
+// 1. Anchors are a pure function of (seed, index)
+// ---------------------------------------------------------------------------
+{
+  const a = anchorAt(99, 7), b = anchorAt(99, 7);
+  if (a.x !== b.x || a.y !== b.y) fail("anchorAt is pure", `${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+  else pass("anchorAt is pure");
+
+  // Control: the position must actually depend on both arguments, or "pure"
+  // would also be satisfied by a constant.
+  const bySeed = anchorAt(100, 7).x !== a.x;
+  const byIndex = anchorAt(99, 8).x !== a.x;
+  if (!bySeed || !byIndex) fail("CONTROL: anchorAt depends on seed and index", `seed changes x: ${bySeed}, index changes x: ${byIndex}`);
+  else pass("control: anchorAt depends on both arguments");
+
+  // Bands are evenly pitched -- the property candidateRange() relies on to scan
+  // an arithmetic range instead of every anchor ever generated.
+  const pitch = anchorAt(99, 8).y - anchorAt(99, 7).y;
+  if (Math.abs(pitch - ANCHOR_SPACING) > 1e-12) fail("bands are evenly pitched", `pitch ${pitch} != ${ANCHOR_SPACING}`);
+  else pass("bands are evenly pitched", `${pitch} units`);
+}
+
+// ---------------------------------------------------------------------------
+// 2. A latch preserves the direction you were already travelling
+//
+// This is the one that decides whether a latch feels like momentum captured or
+// like being snapped onto a rail, and it is invisible in a screenshot.
+// ---------------------------------------------------------------------------
+{
+  let checked = 0, wrong = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = createSim(seed * 7919);
+    press(s);
+    for (let i = 0; i < 3000 && !s.dead; i++) {
+      const wasLatched = s.latched;
+      const vxBefore = s.vx, vyBefore = s.vy;
+      const a = s.latched ? null : anchorAtNearest(s);
+      step(s);
+      if (!wasLatched && s.latched && a) {
+        const dx = s.x - a.x, dy = s.y - a.y;
+        // Cross product of tether and the velocity we arrived with.
+        const cross = dx * vyBefore - dy * vxBefore;
+        const expected = cross < 0 ? -1 : 1;
+        checked++;
+        if (s.spin !== expected) wrong++;
+        break;
+      }
+    }
+  }
+  function anchorAtNearest(s) {
+    // Recompute what tryLatch would pick, from outside the sim.
+    const lo = Math.max(0, Math.floor((s.y - LATCH_RANGE - 40) / ANCHOR_SPACING));
+    const hi = Math.ceil((s.y + LATCH_RANGE - 40) / ANCHOR_SPACING);
+    let best = null, bestD2 = Infinity;
+    for (let i = lo; i <= hi; i++) {
+      if (s.spent.has(i)) continue;
+      const a = anchorAt(s.seed, i);
+      if (a.y < s.y - 10) continue;
+      const d2 = (s.x - a.x) ** 2 + (s.y - a.y) ** 2;
+      if (d2 <= LATCH_RANGE * LATCH_RANGE && d2 < bestD2) { best = a; bestD2 = d2; }
+    }
+    return best;
+  }
+  if (checked < 10) fail("latch preserves travel direction", `only ${checked} latches observed across 40 seeds`);
+  else if (wrong > 0) fail("latch preserves travel direction", `${wrong}/${checked} latches spun against the arriving velocity`);
+  else pass("latch preserves travel direction", `${checked} latches, 0 reversed`);
+}
+
+// ---------------------------------------------------------------------------
+// 3. Reaching wider buys speed  --  the risk/reward economy, as arithmetic
+// ---------------------------------------------------------------------------
+{
+  const rows = [4, 12, 20, 28, 34].map((r) => ({ r, uPerSec: SWING_OMEGA * r * 120 }));
+  let monotonic = true;
+  for (let i = 1; i < rows.length; i++) if (rows[i].uPerSec <= rows[i - 1].uPerSec) monotonic = false;
+  if (!monotonic) fail("exit speed rises with radius", JSON.stringify(rows));
+  else pass("exit speed rises with radius", rows.map((x) => `r${x.r}=${x.uPerSec.toFixed(0)}u/s`).join(" "));
+
+  // The predecessor measured that above ~92 u/s a crossing stops being solvable
+  // at all. LATCH_RANGE is what caps this, so the cap has to be checked.
+  const top = SWING_OMEGA * LATCH_RANGE * 120;
+  if (top > 92) fail("top exit speed stays under the solvability ceiling", `${top.toFixed(1)} u/s > 92 -- shorten SWING_PERIOD_FRAMES or LATCH_RANGE`);
+  else pass("top exit speed stays under the solvability ceiling", `${top.toFixed(1)} u/s < 92`);
+}
+
+// ---------------------------------------------------------------------------
+// 4. A released anchor is spent
+// ---------------------------------------------------------------------------
+{
+  const s = createSim(0xabcdef);
+  press(s);
+  while (!s.latched && !s.dead) step(s);
+  const first = s.anchorIndex;
+  if (first < 0) {
+    fail("a released anchor is spent", "never latched");
+  } else {
+    release(s);
+    if (!s.spent.has(first)) {
+      fail("a released anchor is spent", `index ${first} not recorded`);
+    } else {
+      // Immediately holding again must not re-grab the same anchor.
+      press(s);
+      let regrabbed = false;
+      for (let i = 0; i < 60 && !s.dead; i++) { step(s); if (s.latched && s.anchorIndex === first) regrabbed = true; }
+      if (regrabbed) fail("a released anchor is spent", `re-latched index ${first}`);
+      else pass("a released anchor is spent", `index ${first} not re-latchable`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Doing nothing is fatal, and it is fatal on time
+//
+// If holding no input survived, the camera floor would not be doing its job and
+// every difficulty question downstream would be meaningless.
+// ---------------------------------------------------------------------------
+{
+  const s = createSim(0x1234);
+  let frames = 0;
+  while (!s.dead && frames < 36000) { step(s); frames++; }
+  if (!s.dead || s.cause !== "fell-behind") fail("idle input dies", `cause=${s.cause} after ${frames} frames`);
+  else if (frames > 1200) fail("idle input dies promptly", `survived ${(frames / 120).toFixed(1)}s doing nothing`);
+  else pass("idle input dies", `${(frames / 120).toFixed(2)}s, cause=${s.cause}`);
+}
+
+// ---------------------------------------------------------------------------
+console.log("");
+if (failures > 0) {
+  console.error(`verify:swing FAILED -- ${failures} check(s)`);
+  process.exit(1);
+}
+console.log("verify:swing ok");

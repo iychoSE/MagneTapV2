@@ -8,7 +8,15 @@ The world scrolls, you fall, and magnetic anchors pass by. Holding the screen
 tethers you to the nearest anchor and you swing around it; releasing throws you
 off along the tangent. A run lasts 20–90 seconds and the restart is instant.
 
-**Status: pre-M0.** The design is specified and nothing is built yet.
+**Status: M0 complete.** The swing physics exist, are exact, and are gated. No
+renderer yet — `node tools/trace.mjs` draws a run as ASCII. M1 is the first
+playable.
+
+```
+npm install && npm run test:fast      # the gate
+node tools/trace.mjs 209458           # watch a run
+node tools/trace.mjs --sweep 40       # the shape across seeds
+```
 
 ---
 

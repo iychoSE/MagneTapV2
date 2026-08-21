@@ -1,0 +1,21 @@
+{
+  "name": "magnetap2",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:sim": "tsc -b packages/sim",
+    "typecheck": "tsc -b --force",
+
+    "gen:swing": "node tools/gen-swing.mjs",
+    "trace": "npm run build:sim && node tools/trace.mjs",
+
+    "verify:maths": "node tools/verify-banned-maths.mjs",
+    "verify:determinism": "npm run build:sim && node tools/verify-determinism.mjs",
+    "verify:swing": "npm run build:sim && node tools/verify-swing.mjs",
+
+    "test:fast": "npm run verify:maths && npm run build:sim && node tools/verify-determinism.mjs && node tools/verify-swing.mjs"
+  },
+  "devDependencies": { "typescript": "^5.6.3" }
+}
