@@ -1,13 +1,45 @@
 # The game
 
-A one-button magnetic swing runner for portrait mobile. The world scrolls. You
-fall. You **hold** to latch onto a magnetic anchor and swing around it, and you
-**let go** to fly off along the tangent. A run lasts 20–90 seconds and the
-restart is instant.
+A daily grappling-hook course for portrait mobile. You get a fixed budget of
+anchors and one question: **how far can you get with them?**
 
-> **Hold to latch. Let go to fly.**
+You fall. Your line catches the next anchor by itself. You swing, and you choose
+where to let go — and where you let go decides whether you leave with height or
+with distance, because one release cannot buy both. **That is the only decision
+in the game, and it repeats.**
 
-That is the whole control and the whole rule. There is nothing to remember.
+> **The hook fires itself. You only choose where to let go.**
+
+**Nothing is timed.** The world waits while you decide. Everyone plays the same
+course today, and the leaderboard is replay-verified — the server re-runs your
+run rather than believing your score.
+
+See `DIRECTION.md` for why real-time, endless scoring and single-player were all
+dropped, and what each one bought.
+
+## Why a grapple, and not a magnet
+
+The mechanic did not change when the theme did — **there was never any magnetism
+in the simulation.** No polarity, no attraction, no field: the sim models a point
+on a rotating tether and a ballistic arc, and the word "magnetic" was doing
+nothing but sitting in the prose. The retheme cost one string.
+
+What the grapple BUYS is the thing this whole project exists for: removing what
+a player has to recall. Three rules that a magnet needed a sentence to explain
+now explain themselves from the picture.
+
+| rule | as a magnet | as a rope |
+| --- | --- | --- |
+| `LATCH_RANGE` — you can only reach so far | "the field has a radius" | a rope is only so long |
+| a spent anchor cannot be taken twice | needs a reason inventing | the hook tore it out |
+| **exit speed rises with tether length** | needs `v = ω·r` taught | anyone who has been on a swing knows a longer rope carries further |
+
+That last row matters most. Exit speed scaling with radius **is** the risk/reward
+economy of this game, and under the magnet it was a fact the player had to be
+taught. On a rope it is something they already believe before they start.
+
+The code needed no renaming either: `latch`, `anchor` and `tether` were already
+the right words. Only the seed namespace and the package name changed.
 
 ---
 
@@ -19,8 +51,13 @@ Two properties, and both are structural rather than tuned. See
 **A pendulum has no recall cost.** Every human body understands a swing before
 any human mind does. The correct action is not derived from a rule, it is
 *visible*: the tether is drawn on screen, the arc is drawn on screen, and the
-question is only ever "now, or a moment later". You can be wrong about timing.
-You cannot be wrong about what the game is asking.
+question is only ever "here, or a little further round". You can be wrong about
+where. You cannot be wrong about what the game is asking.
+
+**And with the clock gone, being wrong is a decision rather than a reflex.** The
+predecessor's fatal defect was comprehension load — a rule that had to be
+recalled under time pressure. Remove the pressure and the load goes with it,
+which is why this shape can afford a mechanic with real depth in it.
 
 **Greed cannot saturate, because reaching is the trajectory.** Latch further out
 and you leave faster and travel further — and the arc is wider, it takes longer
@@ -33,19 +70,50 @@ up rather than what you are paid.
 
 ## The control
 
-**Press anywhere to latch. Release to fly.** That is the complete input surface:
-no swipes, no buttons, no second input anywhere in a scored run.
+> **Built and revised against the build, not yet against a person.** Three
+> things in this section were changed by implementing them — see the notes
+> below. It still needs a stranger before it is believed.
 
-A held input is acceptable here where a charge meter would not be. A charge meter
-is invisible state the player must track; **a tether is drawn, continuously, as a
-line between two objects.** The rule that governs both is:
+**The run is a sequence of untimed choices. Time advances only when you commit
+one.**
+
+| you are | what you see | what you do |
+| --- | --- | --- |
+| **airborne** | your flight, and the hook reaching for the next anchor | nothing. It fires by itself. |
+| **latched** | the swing circle, **the trajectory you would leave on**, and **where that trajectory ends** — a ring if you catch, a cross if you die | drag round the arc to move the release point; lift to commit |
+
+**Choosing when to throw was removed after it was built and measured.** At the
+shipped anchor pitch and reach there is almost always exactly one catchable
+anchor, so the tap cost an action and settled nothing. Removing it left one
+decision repeated, which is the sharpest form the thesis can take.
+
+**A release always produces flight.** The hook needs `RELATCH_COOLDOWN` frames to
+re-arm, because without it a release taken near another anchor re-caught on the
+very next frame — the player swapped anchors and bought nothing.
+
+**The drawn flight ends where something actually happens to it.** A fixed-length
+arc showed the shape of the trade but never its outcome, and height against
+distance is not a decision if you cannot see where you land.
+
+Still one thumb. Still the whole screen. Still no buttons, no swipes and no
+second input. What changed is that **the world waits**, so every decision is
+made with as long as the player wants.
+
+**The drawn exit trajectory is the single most important thing on screen.** It is
+what makes the height-versus-distance tradeoff visible, and that tradeoff is the
+game. `COMPETITION.md` notes it was invisible before; this is the fix.
+
+The governing rule is unchanged:
 
 > Nothing may require the player to remember something the screen is not already
 > showing.
 
-Bind to `pointerdown` / `pointerup`, never to `click` — worth roughly 50–100ms
-against a tap-latency just-noticeable difference of about 69ms, which may be the
-entire margin between "instant" and "laggy".
+Bind to `pointerdown` / `pointerup`, never to `click`. Latency matters less now
+that nothing is timed, but a control that feels laggy still feels broken.
+
+**Under the hood this emits exactly what the twitch version emitted** — a
+strictly ascending array of integer frames. The simulation cannot tell the
+difference, which is why this cost almost nothing. See `DIRECTION.md`.
 
 ---
 
@@ -58,10 +126,15 @@ entire margin between "instant" and "laggy".
 | **Bar** | a solid bar across part of the track | kills on contact; grazes pay |
 | **Gate** | two bars with an opening | a bar you must thread rather than avoid |
 | **Drifter** | an anchor that slides laterally | a moving latch point |
-| **Chargeplate** | a wide plate | kills, and repels the player while tethered nearby |
+| **Cutter** | a spinning blade | kills on contact — and severs your line if the tether sweeps across it |
 
 **Shape carries the meaning: rings are for you, bars are against you.** Do not
 add an object that is both.
+
+The Cutter replaced a magnet-era "chargeplate" that repelled you while tethered.
+It is a better object for the same slot: it threatens **the line** rather than
+the player, which makes the tether itself something to steer, and it needs no
+explaining — a blade near a rope is not a concept anyone has to be taught.
 
 ---
 
@@ -148,6 +221,31 @@ v       = tangent * (SWING_SPEED_PER_UNIT_RADIUS * r)
 **Exit speed is linear in the latch radius, by construction.** That single
 multiply is the entire risk/reward economy of the game.
 
+### The release angle is the game's central tradeoff — found, not designed
+
+Discovered while writing the reference bot at M0, and recorded here because it
+is the strongest evidence so far that this pivot was worth making.
+
+Exit velocity is `spin * (-uy, ux) * omega * r`. So the point in the arc where
+you let go decides how that speed is split between up and sideways:
+
+| release nearer... | buys | costs |
+|---|---|---|
+| the top of the arc | **height** — the rising floor does not catch you | **lateral travel** — you cannot reach the next anchor |
+| the side of the arc | **lateral travel** | **height** |
+
+You need both. One angle has to buy both. **Every degree spent on one is taken
+from the other, so it cannot saturate** — unlike a reward that is simply worth
+more the harder you reach, which is the shape that failed in the predecessor
+(`PREDECESSOR.md` A3).
+
+Measured at M0: a bot releasing for maximum height managed **two latches before
+dying, on every seed**. One that aims its release at the next anchor averages
+**7.3**. Full write-up in `REJECTED.md`.
+
+**Do not tune this away.** If a change makes one end of the arc simply better
+than the other, the game has lost the thing it was built for.
+
 ### Angular speed and radius — the one decision to make early
 
 The scheme above uses **one fixed angular speed for every radius**. That is the
@@ -168,88 +266,131 @@ way that hurts.
 
 ## Scoring
 
+**A fixed budget of anchors. Maximise distance. Unlimited attempts.**
+
+The day is scored on your **best** run, and the number of attempts it took is
+shown beside it as a badge. A skill game scored on one attempt measures variance
+rather than skill — and "847m, first try" is then a second, harder achievement
+layered on the same run at no extra cost.
+
 ```
-score = floor(distance × DISTANCE_WEIGHT) + graze points + arc points
+score = floor(distance × DISTANCE_WEIGHT) + graze points
 ```
 
-Distance is the base, so a cautious run scores what it covered. The two bonuses
-are where risk is priced, and both are continuous rather than binary:
+That is bounded (the budget runs out), comparable (everyone gets the same course
+and the same budget today), and **not golf** — golf minimises strokes to a fixed
+target; this maximises reach on a fixed allowance. The distinction matters,
+because `DIRECTION.md` records that daily physics golf already ships.
 
 - **Graze.** Passing within `GRAZE_RADIUS` of a bar without touching it pays,
   scaled by how close. A near miss activates reward pathways almost identically
-  to a win, so this makes the near miss something the player *chooses* rather
-  than something that happens to them.
-- **Arc.** Carrying a swing further round before releasing pays a little. Keep it
-  small — it exists to make a long committed arc feel like a decision, not to
-  become the dominant strategy.
+  to a win, so this makes the near miss something the player *chooses*.
+- **A spent anchor is gone.** The budget is the whole economy: every latch is a
+  withdrawal, and the release angle decides what it bought.
 
-**Chain multiplier** climbs with consecutive clean anchor releases and resets on
-contact or on a long airborne stretch with no latch.
-
-**Ask the anti-spam question from day one.** Hold the bar that a mashing strategy
-scores **below 0.95×** what a player reading the track scores. The natural defence
-here is that holding is a commitment — a masher latches and releases instantly,
-gets a tiny arc and a tiny exit speed, and goes nowhere. **Verify that rather than
-assume it.**
+**The anti-spam question changes shape and does not disappear.** With no clock
+there is no mashing — but there is *exhaustive search*, a player who tries every
+release point rather than reading the course. That is not cheating and it should
+not be punished; it is how a beginner learns. **The gate is that it must not be
+faster than judgement**, or the game is a chore. Measure it: if attempts-to-clear
+*rises* with player tenure, search is beating reading and the design has failed.
 
 ---
 
 ## Difficulty
 
-Escalate by **anchor scarcity and anchor placement**, not by speed.
+Escalate by **anchor scarcity and anchor placement**, never by speed — there is
+no speed left to escalate with, which is a feature. The axes that remain all
+scale indefinitely:
 
-Speed runs into a hard ceiling: past some pace a crossing stops being solvable at
-all, and a project that puts its difficulty curve on speed has nothing left to
-escalate with once it arrives. The axes here all scale indefinitely:
-
-- fewer anchors per unit of distance
+- a smaller anchor budget for the same distance
 - anchors further off the natural line
-- anchors that are spent after one use
 - hazards placed so the tempting anchor is the dangerous one
-- drifters, which move the latch point while you are deciding
+- drifters, which move the latch point along a path you can see and must account
+  for — a moving target is still a decision when nothing is timed
+- the course simply being longer than the budget comfortably covers
+
+---
+
+## The daily course
+
+**One course a day, the same for everybody, derived from the UTC date.** It is a
+pure function of the date and the namespace string — see `GUARDRAILS.md` §2 for
+why that string can never change once the first one has run.
+
+**Every course stays playable forever.** Courses do not expire. That scarcity was
+borrowed from Wordle, which needed it because a word puzzle has an *answer* and
+an answer can be spoiled — whereas knowing where the anchors sit does not solve a
+course, since executing the route is the whole game. So the archive is free
+content, and **absence produces a backlog rather than a loss.** A player gone a
+month comes back to thirty courses waiting.
+
+**The share artifact is not a feature, it is the distribution.** A score
+recruits nobody. A bounded result does:
+
+```
+Course 214 · 847m · 6 anchors
+◉◉◉◯◉◉
+```
+
+**The marks must encode the shape of the run, not decorate the number.** Wordle's
+grid worked because it showed how the struggle went while revealing nothing; a
+bare distance does neither. Per-anchor efficiency as filled and hollow marks
+carries the story and gives away no course layout.
+
+Spoiler-free, one line, legible to someone who has never played. **Design it
+before the leaderboard**, because the board retains players the share brings and
+cannot bring any itself.
+
+**Ghosts.** Having played, you can watch someone else's run of the same course
+drawn beside yours. This is only trustworthy because replays are verified, and it
+is the reason verification stops being anti-cheat infrastructure and starts being
+the product. A ghost is a replay, not an account — the privacy stance is
+untouched.
 
 ---
 
 ## The screens
 
-Keep this small. The first-session funnel is the thing this project exists to
-test.
+Keep this small. The first session is the thing this project exists to test.
 
 ```
-MAGNETAP
-[ Play ]          <- the first thing, always, for everyone
-[ Daily run ]
+[ Today's course ]   <- the first thing, always, for everyone
+[ Practice ]         <- unlimited, unranked, yesterday's courses
 ────────────
-[ How to play ]   <- quieter. One screen, not a course.
+[ How to play ]      <- quieter. One screen, not a course.
 [ Settings ]
 ```
 
-**Play is never displaced.** Target **time-to-first-tap under five seconds**, and
-instrument every screen before Play so the drop-off is visible.
+**Play is never displaced.** Target **time-to-first-decision under five seconds**,
+and instrument every screen before it so the drop-off is visible.
 
-**Teaching happens in the first run, not before it.** The opening 15 seconds of
-every run has one generous anchor, no hazards, and the word HOLD under the
-player. That is the tutorial. If a player needs more, offer it *after* their
-first death, when they have a reason to want it.
+**Teaching happens in the first course, not before it.** The opening of every
+daily has one generous anchor and no hazards, with the exit trajectory drawn. That
+is the tutorial. Nothing is timed, so a player who stops to look at it loses
+nothing — **which is a teaching advantage the twitch version could never have.**
 
-**Run-over screen** shows the score, the personal best, and — when the gap is
-small — the delta, phrased as a near miss: *"7 short of your best"*. When the gap
-is large, say something else; a delta always shown teaches players the readout is
+**The run-over screen must name where the distance was lost, not just how much.**
+*"You left 40m at anchor four"* sends the player away with an intention; a score
+sends them away with a number, and only one of those survives a closed tab. This
+is the step the whole return loop rests on.
+
+It also shows the budget spent, the personal best and the share line. When the
+gap to a better run is small, say so — *"7m short of your best"*. When it is
+large, say something else; a delta always shown teaches players the readout is
 decoration.
 
-**Draw the personal best on the track.** A line the player is running at, visible
-in advance. It is the cheapest tension in the genre and costs nothing in the sim.
+**Draw the personal best on the course.** A line to run at, visible in advance.
 
 ---
 
 ## What is deliberately not in v1
 
-- **No second implementation of the sim, no engine host.** A byte-identical
-  mirror exists to make replay verification trustworthy; building one before there
-  are players is protecting an asset nobody has wanted yet. The TypeScript sim is
-  the oracle. Add a mirror when there is a leaderboard worth defending.
-- **No authored segment library on day one.** Generate anchors procedurally;
-  author set-pieces once play tells you which shapes are worth authoring.
-- **No meta-layer beyond a local streak and a daily seed** — but ship that much in
-  v1, not later. It is the single largest retention gap a run-based game can have.
+- **No second implementation of the sim, no engine host.** Add a mirror when
+  there is a leaderboard worth defending. The TypeScript sim is the oracle.
+- **No authored course library on day one.** Generate procedurally; author
+  set-pieces once play tells you which shapes are worth authoring.
 - **No accounts.** The privacy stance carries over intact; see `GUARDRAILS.md`.
+- **No streaks or objectives before the share artifact works.** Retention
+  machinery on a game nobody has shared is the predecessor's exact mistake in a
+  new costume.

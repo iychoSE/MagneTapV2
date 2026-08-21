@@ -53,9 +53,13 @@ The daily seed is a pure function of the UTC date and a namespace string. Change
 that string and **every daily track ever produced is regenerated and every daily
 leaderboard entry is orphaned.**
 
-**Pick the namespace when the game has its final name, before the first public
-daily. Until then it may change freely. After that it may never change, including
-if the game is renamed.**
+**It is now `latchline:v1:`, and that was the last free moment to set it.** The
+string changed twice while nothing had shipped — once at the pivot, once when the
+game got its real name — which was fine, because no public daily has ever run.
+
+**From the first public daily onward it may never change, including if the game
+is renamed again.** If the name changes after that, the namespace keeps saying
+`latchline` forever, and that is the correct outcome rather than a wart to tidy.
 
 ---
 
@@ -205,7 +209,35 @@ it.**
 
 ---
 
-## 10. What is explicitly NOT a guardrail yet
+## 10. Nothing may punish absence, and nothing bought may touch a run
+
+Two rules from the retention review. Both are guardrails rather than preferences,
+because both are cheap to violate and expensive to reverse.
+
+**Absence creates content; it never destroys progress.** Every course ever
+generated stays playable forever. A player gone a month returns to thirty things
+to play, not thirty things they lost. Nothing earned may be removed by time.
+
+That rules out, permanently: **streaks, energy, expiring rewards, expiring
+courses, catch-up systems and grace periods.** The last two are not omissions —
+catch-up exists to repair damage from missed days, and if nothing is lost there
+is nothing to repair. Their absence is the feature.
+
+> **Never build a mechanic whose failure mode is abandonment.** A streak's
+> failure mode is not a missed day, it is the player never coming back, because
+> the only thing they were protecting is gone. Test every retention idea by
+> asking what it does to someone who missed a week.
+
+**Nothing purchasable may affect a verified run.** Not attempts, not position,
+not score, not the physics. The board being unfakeable is the only defensible
+asset this project has, and its credibility cannot be restored once spent. Sell
+expression and additional authored content — never access, advantage or patience.
+
+Both rules have a shared enemy: **optimising for daily active users.** DAU
+rewards exactly what is banned above, so it must not be the target. Measure
+return-after-a-break instead.
+
+## 11. What is explicitly NOT a guardrail yet
 
 Stated so nobody treats a v1 decision as sacred:
 
@@ -215,3 +247,13 @@ Stated so nobody treats a v1 decision as sacred:
 - The absence of a second sim implementation. Add one when there is a leaderboard
   worth defending.
 - The game's name, and therefore the seed namespace — until the first public daily.
+
+**And one that turned out never to have been a guardrail at all.** Nothing in
+this document ever fixed **real-time play** — yet every design decision for two
+projects was made inside it, unexamined, because an unwritten assumption cannot
+be argued with. It has since been dropped deliberately; see `DIRECTION.md`.
+
+**The lesson generalises and is worth more than the instance.** This list is not
+the set of things that constrain the project. It is the set of constraints
+somebody wrote down. When a design space feels empty, look for the constraint
+that is doing the most work and is not on any list.

@@ -1,0 +1,32 @@
+{
+  "name": "latchline",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:sim": "tsc -b packages/sim",
+    "typecheck": "tsc -b --force",
+    "gen:swing": "node tools/gen-swing.mjs",
+    "trace": "npm run build:sim && node tools/trace.mjs",
+    "verify:maths": "node tools/verify-banned-maths.mjs",
+    "verify:determinism": "npm run build:sim && node tools/verify-determinism.mjs",
+    "verify:swing": "npm run build:sim && node tools/verify-swing.mjs",
+    "test:fast": "npm run verify:maths && npm run build:sim && node tools/verify-determinism.mjs && node tools/verify-swing.mjs",
+    "verify:ci": "npm run verify:maths && npm run build:sim && node tools/verify-determinism.mjs && node tools/verify-swing.mjs && npm run verify:browser",
+    "hooks:install": "node tools/install-hooks.mjs",
+    "build:client": "npm run build:sim && node tools/build-client.mjs",
+    "dev": "npm run build:client && node -e \"require('http').createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(require('fs').readFileSync('dist/latchline.html'))}).listen(8080,()=>console.log('http://localhost:8080'))\"",
+    "verify:browser": "npm run build:client && node tools/verify-browser.mjs",
+    "test:browser": "npm run verify:browser"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1",
+    "typescript": "^5.6.3"
+  }
+}

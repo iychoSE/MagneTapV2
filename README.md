@@ -1,14 +1,22 @@
-# MagneTap V2
+# Latchline
 
-A one-button magnetic swing runner for portrait mobile.
+A one-button grappling-hook runner for portrait mobile.
 
 > **Hold to latch. Let go to fly.**
 
-The world scrolls, you fall, and magnetic anchors pass by. Holding the screen
-tethers you to the nearest anchor and you swing around it; releasing throws you
-off along the tangent. A run lasts 20–90 seconds and the restart is instant.
+The world scrolls, you fall, and anchor rings pass by. Holding throws your line
+at the nearest one and you swing around it; letting go slings you off along the
+tangent. A run lasts 20–90 seconds and the restart is instant.
 
-**Status: pre-M0.** The design is specified and nothing is built yet.
+**Status: M0 complete.** The swing physics exist, are exact, and are gated. No
+renderer yet — `node tools/trace.mjs` draws a run as ASCII. M1 is the first
+playable.
+
+```
+npm install && npm run test:fast      # the gate
+node tools/trace.mjs 209458           # watch a run
+node tools/trace.mjs --sweep 40       # the shape across seeds
+```
 
 ---
 
@@ -47,6 +55,7 @@ points but carried no penalty for over-committing at any reaction speed, so
 | What cannot change, and why | [`design/GUARDRAILS.md`](design/GUARDRAILS.md) |
 | The plan, and the gates that can stop it | [`design/MILESTONES.md`](design/MILESTONES.md) |
 | What the predecessor taught, and what carries | [`design/PREDECESSOR.md`](design/PREDECESSOR.md) |
+| **The field, and where this actually stands** | [`design/COMPETITION.md`](design/COMPETITION.md) |
 | Ideas already tried and killed here | [`design/REJECTED.md`](design/REJECTED.md) |
 | Repo map, workflow, conventions | [`HANDOFF.md`](HANDOFF.md) |
 

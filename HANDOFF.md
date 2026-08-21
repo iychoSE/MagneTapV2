@@ -1,4 +1,4 @@
-# MagneTap V2 — handoff
+# Latchline — handoff
 
 Everything a new contributor needs, in one sitting. If this file grows past about
 400 lines, something in it belongs somewhere else.
@@ -7,12 +7,12 @@ Everything a new contributor needs, in one sitting. If this file grows past abou
 
 ## What this is
 
-A one-button magnetic swing runner for portrait mobile.
+A one-button grappling-hook runner for portrait mobile.
 
 > **Hold to latch. Let go to fly.**
 
-The world scrolls, you fall, and magnetic anchors pass by. Holding tethers you to
-the nearest anchor and you swing around it; releasing throws you off along the
+The world scrolls, you fall, and anchor rings pass by. Holding throws your line
+at the nearest one and you swing around it; letting go slings you off along the
 tangent. A run lasts 20–90 seconds and the restart is instant.
 
 **Read `design/BRIEF.md` next.** It carries the mechanic, the physics in exact
@@ -36,7 +36,8 @@ be recalled under pressure — and the second, because reaching further *is* the
 trajectory rather than a number.
 
 `design/PREDECESSOR.md` carries what it taught. **Read it before proposing any
-mechanic.**
+mechanic.** `design/COMPETITION.md` carries who else ships this mechanic — and
+the answer is a great many people, which decides what this project has to be.
 
 > The first MagneTap is a private repository. If you have it checked out
 > alongside this one, its `seed/` directory holds the full-fidelity version of
@@ -96,10 +97,16 @@ design/                BRIEF, GUARDRAILS, PREDECESSOR, MILESTONES, REJECTED
 - Develop on a feature branch, open a PR into `main`, squash merge.
 - After a squash merge, restart the branch from main:
   `git fetch origin main && git checkout -B <branch> origin/main`
-- **CI runs on push.** (The predecessor's was manual-dispatch only, which meant
-  the rigour was paid for and not collected. Do not repeat that.)
-- An unverified push that claims to be verified is the only outcome this
-  arrangement cannot survive. If you skip the local gate, say so in the PR body.
+- **CI is `workflow_dispatch`-only, deliberately, and the local pre-push hook is
+  the real gate.** Actions minutes are billed on private repositories and the
+  full suite is not cheap, so verification runs where it is free: on your
+  machine, before anything reaches GitHub. `npm run hooks:install` once per
+  clone. CI is the manual backstop for what a local run cannot cover -- a clean
+  environment, a different runner, cross-engine determinism -- so **dispatch it
+  before merging**, not on every push.
+- Bypass the local gate with `SKIP_LOCAL_CI=1 git push`, visibly, and say so in
+  the PR body. **An unverified push that claims to be verified is the only
+  outcome this arrangement cannot survive.**
 
 ---
 

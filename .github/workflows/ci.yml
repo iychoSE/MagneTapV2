@@ -1,0 +1,96 @@
+# CI — the backstop, not the gate.
+#
+# WHY THIS IS `workflow_dispatch`-ONLY, AND WHY THAT IS NOT LAZINESS.
+#
+# GitHub Actions minutes are billed on PRIVATE repositories, and billed per JOB
+# rounded up to the minute -- so four parallel 40-second jobs cost four billed
+# minutes, not two. A push-triggered matrix on an active branch is a standing
+# cost for verification that a developer could have run locally for free.
+#
+# So the split is deliberate:
+#
+#   tools/hooks/pre-push   THE GATE. Runs the full suite on the machine that
+#                          already has the code. Free, and cannot be forgotten.
+#                          `npm run hooks:install` once per clone.
+#
+#   this workflow          THE BACKSTOP. Dispatch it before merging, to catch
+#                          what a local run cannot: a clean checkout, a
+#                          different runner, a different Node build. That is a
+#                          real category -- cross-engine float divergence is the
+#                          exact failure this project's determinism rules exist
+#                          to prevent, and it is invisible on one machine.
+#
+# THIS REPOSITORY IS CURRENTLY PUBLIC, and Actions on standard GitHub-hosted
+# runners is free and unmetered for public repositories. So the cost argument
+# above does not bite here TODAY. It is still built this way because:
+#   - the repository may not stay public, and
+#   - a run nobody reads is waste whatever it costs.
+# If you want push-triggered CI while it is public, add `push:` below -- it is
+# one line, and it is free. Delete it again if the repository goes private.
+#
+# Everything here is one job on purpose. Splitting it would be faster in wall
+# clock and more expensive in billed minutes, and nothing here is slow enough
+# for that trade to be worth it.
+
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      slow:
+        description: "Also run the long sweeps"
+        type: boolean
+        default: true
+
+# A second dispatch supersedes the first rather than running alongside it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    # A hard ceiling. A hung job on a billed runner is the expensive failure
+    # mode, and this bounds it whatever goes wrong.
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: install
+        run: npm ci
+
+      - name: banned maths
+        run: npm run verify:maths
+
+      - name: build
+        run: npm run build:sim
+
+      # The gate proper. Determinism first: if the simulation is not
+      # reproducible, nothing measured after it means anything.
+      - name: determinism
+        run: node tools/verify-determinism.mjs
+
+      - name: swing properties
+        run: node tools/verify-swing.mjs
+
+      - name: long sweeps
+        if: ${{ inputs.slow }}
+        run: node tools/trace.mjs --sweep 40
+
+      # The cross-engine check a local run cannot do. The golden hash is printed
+      # by verify-determinism; a difference between this runner and a developer
+      # machine is the float divergence the determinism rules exist to prevent.
+      - name: golden trace hash
+        run: |
+          node tools/verify-determinism.mjs | grep 'golden trace sha256' \
+            || { echo "no golden hash emitted -- verify-determinism changed shape"; exit 1; }

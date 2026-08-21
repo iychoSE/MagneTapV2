@@ -1,7 +1,8 @@
-# Working on MagneTap V2
+# Working on Latchline
 
-A one-button magnetic swing runner for portrait mobile. **Hold to latch, let go
-to fly.** This file is the set of rules that are expensive to rediscover. It is
+A daily grappling-hook course for portrait mobile. **Nothing is timed.** A fixed
+budget of anchors, one shared course a day, and a replay-verified board. This
+file is the set of rules that are expensive to rediscover. It is
 loaded automatically every session, so it stays short on purpose — the reasoning
 lives in the documents named at the bottom, and you should read those **on
 demand**, not up front.
@@ -42,9 +43,17 @@ appears before the safety floor, and correct input always survives.
 harder.** Every attempt to make the game more interesting must go through what a
 run pays, not what it kills you for.
 
-**One button, whole screen, press and release.** No swipes, no on-screen buttons,
-no second input anywhere in a scored run. The rule underneath it: *nothing may
-require the player to remember something the screen is not already showing.*
+**One thumb, whole screen, no second input.** No swipes, no on-screen buttons,
+nothing a scored run needs beyond a tap and a drag. The rule underneath it:
+*nothing may require the player to remember something the screen is not already
+showing.*
+
+**Nothing in a scored run is timed.** Real-time was dropped deliberately --
+`DIRECTION.md` records why, and `REJECTED.md` records what it was costing. The
+simulation is unchanged by this: it cannot tell a reflex from a deliberation.
+
+**The goal is reach.** When two designs are defensible, the one that gets shared
+wins the argument.
 
 ---
 
@@ -137,13 +146,20 @@ The licence is `All rights reserved`, deliberately. See `LICENSE`.
 
 ---
 
+## Answering the owner
+
+**End every response with a short TL;DR** — a few lines, readable on a phone. The
+detail goes above it, never inside it.
+
 ## Where to look
 
 | For | Read |
 |---|---|
+| **Why the game is shaped this way, and what was dropped** | `design/DIRECTION.md` |
 | The game — mechanic, physics, scoring, screens | `design/BRIEF.md` |
 | What cannot change, and why | `design/GUARDRAILS.md` |
 | What the predecessor measured and killed | `design/PREDECESSOR.md` |
+| **Who else ships this, and what survives** | `design/COMPETITION.md` |
 | What has died *here* | `design/REJECTED.md` |
 | The plan and the gates that can stop it | `design/MILESTONES.md` |
 | The project, repo map, workflow | `HANDOFF.md` |
