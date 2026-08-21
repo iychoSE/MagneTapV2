@@ -4,8 +4,9 @@ Screened August 2026. **This is a collision screen, not a trademark clearance.**
 The difference is spelled out at the bottom and it is not a formality — nothing
 here is permission to put a name on a store listing.
 
-Twelve candidates went in. Five died on contact. That hit rate is normal and it
-is the whole reason to screen before falling in love with a name.
+Twenty-two candidates went in across two rounds. **Twelve died on contact.** That
+hit rate is normal and it is the whole reason to screen before falling in love
+with a name.
 
 ---
 
@@ -17,7 +18,7 @@ No exact collision found in the stores or on the web, in any sector.
 | --- | --- | --- |
 | **Grapnel** | A small anchor with flukes. Thematically exact, and almost unused commercially — two searches turned up no game, app or studio. | Most players cannot spell it and many have never met the word. |
 | **Gravlin** | Coined. Nothing found anywhere: no game, app, studio or company. The strongest ownability in the set. | Phonetically close to **Gremlins**, which Warner Bros. holds and enforces. Say it out loud before committing. |
-| **Latchet** | An archaic word for a shoe strap. Real, so it is pronounceable and spellable, but effectively arbitrary applied to a game. Nothing found. | Sits on the `Latch` root, which is occupied in tech (see below). |
+| **Latchet** | An archaic word for a shoe strap. Real, so it is pronounceable and spellable, but effectively arbitrary applied to a game. Nothing found. | **Downgraded in round two:** `Latch*` turned out to hold two game studios (Latchkey Games, Latchkey Kids Studios). The root is contested in our own class. |
 
 ## Usable, but the root is already busy
 
@@ -28,7 +29,7 @@ exists to answer.
 
 | candidate | what is on the root |
 | --- | --- |
-| **Latchline** | Latch Inc. / Latchable (smart locks, was NYSE-listed); Latch Dating LLC holds a mobile-app software mark. |
+| **Latchline** | Latch Inc. / Latchable (smart locks, was NYSE-listed); Latch Dating LLC holds a mobile-app software mark; **and Latchkey Games / Latchkey Kids Studios, both game developers**. |
 | **Slingward** | `Sling*` is busy **in gaming specifically** — Slingo (a 20-year gaming brand), Sling Kong, Sling Away, Sling Games. |
 
 ## Screened and rejected
@@ -44,6 +45,46 @@ exists to answer.
 | **Arvo** | **ARVO Games** is an existing mobile games studio (Zombie Gunship, TowerMadness). Direct sector collision. |
 | **Arcward** | No exact holder, but `Arc*` is crowded **in games** — Arc Games, Arc System Works, Arcen Games. The root is contested in our own class. |
 | **Snaplatch** | No software or game found; the collisions are hardware (SnapLatch USA, AndyMark). But `Snap` is Snap Inc., which enforces aggressively. Not worth the argument. |
+
+---
+
+## Round two: wordplay that still hints at the game
+
+The brief was a name a player can decode — a pun or compound that suggests
+swinging, or rivalry, or both — rather than a coined word carrying no meaning.
+
+**Every pun good enough to be worth having was already taken by a swing game.**
+That is not a naming result, it is a market result, and it belongs in
+`COMPETITION.md` as much as here.
+
+| candidate | the joke | verdict |
+| --- | --- | --- |
+| **Overarc** | *overarching* + the arc you travel. Reads as "the arc above all others". | **Nothing found anywhere.** Cleanest in this round. |
+| **Arcrival** | *arc* + *rival* + *arrival*. Three readings, all on-theme: the shape, the competition, and getting there. | No exact holder. `Arc*` is crowded in games. |
+| **Arcnemesis** | *arc* + *arch-nemesis*. Points at the leaderboard rather than the rope. | No exact holder. Same `Arc*` problem, and it is a mouthful. |
+| **Pendaily** | *pendulum* + *daily*. Names the mechanic and the format in one word. | No exact holder. `Pend*` has a traffic app, a hangman game and a game called Pendulous. |
+| **Vaultage** | *vault* + *advantage*. | No exact holder, but `Vault*` is busy in games — Vault Games Studio, and Nitrome's *Vault!*, which is a **pole-vaulting** game. |
+
+Dead on contact, all of them for the same reason:
+
+| candidate | why it died |
+| --- | --- |
+| **Swingdom** | **"Swingdom: The Rope Swing Game" is shipping on the App Store.** The pun and the genre, both taken, by one developer. |
+| **Swingularity** | A physics slingshot game on Steam. |
+| **Arcadence** | **Arcadence Technologies builds hypercasual games.** Direct sector collision. |
+| **Latchkey** | Latchkey Games and Latchkey Kids Studios are both game developers. |
+| **Tetherboard** | A Los Angeles consumer-electronics company with a shipping app. |
+| **Hang Time** | Several: a trivia game-show app, a hangout app, a climbing app. |
+| **Swingle** | Swingle (landscaping, merged into SavATree) and Swingline (staplers) sit on it. |
+
+**The pattern is the finding.** Round one killed *Plumbline* because a one-tap
+arcade game already had it. Round two killed *Swingdom* and *Swingularity*
+because swing games already had them. Every time a name is both witty and
+descriptive of this mechanic, someone shipping this mechanic has already
+registered it. A shelf that full is telling you something, and it is not about
+names.
+
+---
 
 **`Arcline` was the working title in the predecessor's handoff kit and it screens
 badly.** That is what an unscreened placeholder costs when it is allowed to
