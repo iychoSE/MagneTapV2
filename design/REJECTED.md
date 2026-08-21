@@ -83,6 +83,43 @@ never had, where reaching further was always simply better past a modest budget.
 It arrived out of the physics rather than being designed in, which is the best
 kind of mechanic to find. See `PREDECESSOR.md` A3 for what it fixes.
 
+## Shape of the game
+
+**The endless real-time twitch runner.** The whole framing until August 2026: the
+world scrolls at a pace you do not control, you react, a run lasts 20-90 seconds
+and ends when you die.
+
+What killed it was not a measurement in this repo -- it was `COMPETITION.md`.
+Every differentiator claimed for the shape was already shipping: one-button
+hold-to-swing (Stickman Hook, 200M+ downloads), auto-nearest anchor (Hook &
+Swing), vertical climbing (Hang Line), a rising kill-floor (Hook Climber),
+endless survival scoring (universal). Five for five.
+
+**The mechanism, which is the part worth keeping.** Real-time was never written
+down as a guardrail, so it was never argued with -- and it is the constraint that
+closes the design space. It forces instant readability, instant readability
+forces familiarity, and familiar one-button mechanics are exhausted. Every search
+for "an unsaturated mechanic" was being run inside the one region guaranteed not
+to contain one.
+
+Two things it was silently costing:
+
+- **The release-angle tradeoff was invisible.** The best thing this project has
+  found happens in about eight milliseconds under a clock. The player never sees
+  the decision they are making.
+- **Comprehension load is a function of time pressure, not of strangeness.** The
+  predecessor's fatal defect was a rule recalled under pressure. Remove the
+  pressure and distinctive mechanics become affordable again.
+
+Reopening this would need evidence that untimed play cannot hold attention --
+which M1 and M3 are arranged to produce if it is true. See `DIRECTION.md`.
+
+**Endless scoring died with it, separately and for its own reason.** An endless
+run cannot produce a shareable result. Wordle's grid needed a finite puzzle; a
+score counter yields a number that recruits nobody. Since the goal is reach and
+the share artifact is the only distribution this project has, unbounded runs were
+not survivable regardless of the twitch question.
+
 ## Teaching and onboarding
 
 *(nothing yet)*

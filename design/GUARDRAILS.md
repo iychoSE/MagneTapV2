@@ -219,3 +219,13 @@ Stated so nobody treats a v1 decision as sacred:
 - The absence of a second sim implementation. Add one when there is a leaderboard
   worth defending.
 - The game's name, and therefore the seed namespace — until the first public daily.
+
+**And one that turned out never to have been a guardrail at all.** Nothing in
+this document ever fixed **real-time play** — yet every design decision for two
+projects was made inside it, unexamined, because an unwritten assumption cannot
+be argued with. It has since been dropped deliberately; see `DIRECTION.md`.
+
+**The lesson generalises and is worth more than the instance.** This list is not
+the set of things that constrain the project. It is the set of constraints
+somebody wrote down. When a design space feels empty, look for the constraint
+that is doing the most work and is not on any list.
