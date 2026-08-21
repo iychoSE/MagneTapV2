@@ -13,7 +13,7 @@
  * Rendering is decoupled and may use whatever maths it likes.
  */
 import {
-  ANCHOR_SPACING, ANCHOR_X_MAX, ANCHOR_X_MIN, ANCHOR_Y0,
+  ANCHOR_BUDGET, ANCHOR_SPACING, ANCHOR_X_MAX, ANCHOR_X_MIN, ANCHOR_Y0,
   CAM_FOLLOW, GRAVITY, LATCH_BEHIND, LATCH_RANGE, LIMITS,
   MIN_LATCH_RADIUS, SCORE_DISTANCE_WEIGHT, SCROLL_MIN,
   START_VX, START_VY, START_X, START_Y,
@@ -109,6 +109,12 @@ export function scoreOf(s: SimState): number {
   return Math.floor(distance(s) * SCORE_DISTANCE_WEIGHT);
 }
 
+/** Anchors the run has left. The renderer's most important readout after the arc. */
+export function anchorsLeft(s: SimState): number {
+  const left = ANCHOR_BUDGET - s.latches;
+  return left > 0 ? left : 0;
+}
+
 /**
  * The band indices whose anchors could possibly be in reach this frame.
  *
@@ -132,12 +138,18 @@ function candidateRange(y: number): { lo: number; hi: number } {
  *   - within LATCH_RANGE
  *   - not more than LATCH_BEHIND below the player, so a missed anchor stays missed
  *   - not already spent this run
+ *   - and the run still has anchors left in its budget
  *
  * NEAREST WINS; TIES BREAK BY ASCENDING INDEX. The tie-break is not decoration:
  * a tie resolved by iteration order is a replay divergence that shows up in one
  * run in a thousand, on someone else's machine, and cannot be reproduced.
  */
 function tryLatch(s: SimState): void {
+  // Out of budget: the hook is spent for the rest of the run. Holding does
+  // nothing from here, which is the intended feeling -- you committed your
+  // anchors and now you are living with the arc you chose.
+  if (s.latches >= ANCHOR_BUDGET) return;
+
   const { lo, hi } = candidateRange(s.y);
   let bestIndex = -1;
   let bestD2 = 0;

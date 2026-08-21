@@ -13,7 +13,7 @@
  */
 
 /** Bump on ANY change in this file. Replays are only comparable within one. */
-export const CONFIG_VERSION = 1;
+export const CONFIG_VERSION = 2;
 
 /** The simulation advances in whole steps of this rate. Never frame delta. */
 export const FPS = 120;
@@ -62,6 +62,33 @@ export const SWING_SIN = 0.020942419883356957;
  * wider, take longer, and arrive at the next anchor with less margin.
  */
 export const SWING_OMEGA = 0.020943951023931952;
+
+/**
+ * How many anchors a run gets. THE RUN'S ONLY BOUND, and the whole economy.
+ *
+ * WHY A BUDGET RATHER THAN A FINISH LINE. Both bound a run, but a finish line
+ * caps the score: everyone who reaches it ties, and a leaderboard where the
+ * good players are indistinguishable is not a leaderboard. A budget bounds the
+ * run -- the anchors run out, you fly, you fall, the run ends -- without
+ * capping what a better player can do with the same allowance.
+ *
+ * It is also what makes every latch a decision rather than a reflex. An anchor
+ * is a withdrawal, so "which one, and where do I let go" is priced. The
+ * predecessor's central failure was greed with no downside; this is the
+ * downside, and it is structural rather than tuned.
+ *
+ * GUESS, AND MEASURED TO BE TOO HIGH ALREADY. It was set at 8 because the
+ * reference bot averages about 7 latches unbounded. But verify:swing reports
+ * the bot spends the full budget on only ONE seed in five -- on the other four
+ * it dies with anchors still in hand, which means the cap is not yet the
+ * constraint this comment claims it is.
+ *
+ * Leaving it at 8 for M1 deliberately: M1 exists to find out whether the drawn
+ * trajectory reads, and tightening the economy first would confound that. But
+ * do not treat the budget as load-bearing until M2 tunes it against the persona
+ * harness -- on current evidence it wants to be nearer 5 or 6.
+ */
+export const ANCHOR_BUDGET = 8;
 
 /**
  * How far a press will reach for an anchor, and therefore the largest tether.

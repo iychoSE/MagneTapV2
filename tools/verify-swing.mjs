@@ -9,9 +9,10 @@
  * below is also control-tested, so "obviously correct" has to survive that.
  */
 import {
-  ANCHOR_SPACING, LATCH_RANGE, SWING_OMEGA,
-  anchorAt, ballisticStep, createSim, press, projectRelease, release, step,
+  ANCHOR_BUDGET, ANCHOR_SPACING, LATCH_RANGE, SWING_OMEGA,
+  anchorAt, anchorsLeft, ballisticStep, createSim, press, projectRelease, release, step,
 } from "../packages/sim/dist/index.js";
+import { playWithBot } from "./lib/bot.mjs";
 
 let failures = 0;
 const fail = (name, detail) => { console.error(`  FAIL  ${name}\n        ${detail}`); failures++; };
@@ -274,6 +275,61 @@ console.log("verify:swing\n");
       pass("height and lateral travel are a genuine tradeoff",
         `best-height release reaches only ${(ratio * 100).toFixed(0)}% of best lateral`);
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 11. The anchor budget actually binds
+//
+// The budget is the run's only bound and its whole economy, so it needs a check
+// that would notice if the guard were removed. It nearly did not get one: when
+// the budget was first added the guard silently failed to apply, and the suite
+// stayed green because the only assertion on latch count was "at least 5".
+// A floor cannot detect a missing ceiling.
+// ---------------------------------------------------------------------------
+{
+  // A REAL PLAYER, not a held button. The first version of this check held the
+  // input forever across five seeds and its control caught it: holding latches
+  // exactly once and then swings in place until the floor arrives, so it never
+  // spent a second anchor and the cap was never tested. Same lesson the M0
+  // metronome fixture taught -- a check needs a player, not an input pattern.
+  let worst = 0;
+  let ranOut = 0;
+  for (const seed of [209458, 0xA11CE, 0x51EED, 7, 12345]) {
+    const { live } = playWithBot(seed);
+    if (live.latches > worst) worst = live.latches;
+    if (live.latches === ANCHOR_BUDGET) ranOut++;
+  }
+
+  if (worst > ANCHOR_BUDGET) {
+    fail("the anchor budget binds", `a run reached ${worst} latches with a budget of ${ANCHOR_BUDGET}`);
+  } else if (ranOut === 0) {
+    // If no run ever spends the budget it is not binding on anything, and the
+    // check above would pass with the guard deleted.
+    fail("CONTROL: the budget is reachable", `no run of 5 spent all ${ANCHOR_BUDGET} anchors -- the cap is inert`);
+  } else {
+    pass("the anchor budget binds", `max ${worst}/${ANCHOR_BUDGET}, ${ranOut}/5 seeds spent it fully`);
+  }
+
+  // anchorsLeft agrees with the cap, drains over a real run, and floors at zero.
+  const fresh = createSim(209458);
+  if (anchorsLeft(fresh) !== ANCHOR_BUDGET) {
+    fail("anchorsLeft starts at the budget", `${anchorsLeft(fresh)} != ${ANCHOR_BUDGET}`);
+  } else {
+    const played = createSim(209458);
+    const { events } = playWithBot(209458);
+    let next = 0;
+    while (!played.dead) {
+      while (next < events.length && events[next] === played.frame) {
+        if ((next & 1) === 0) press(played); else release(played);
+        next++;
+      }
+      step(played);
+    }
+    const left = anchorsLeft(played);
+    if (left < 0) fail("anchorsLeft floors at zero", `${left}`);
+    else if (left === ANCHOR_BUDGET) fail("anchorsLeft actually drains", "still full after a played run");
+    else pass("anchorsLeft tracks the budget", `${ANCHOR_BUDGET} -> ${left} over a played run`);
   }
 }
 
