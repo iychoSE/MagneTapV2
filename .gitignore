@@ -1,0 +1,16 @@
+node_modules/
+dist/
+_site/
+*.tsbuildinfo
+.env
+.env.local
+*.local
+
+# build outputs
+magnetap-prototype.html
+playtest-capture/
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/

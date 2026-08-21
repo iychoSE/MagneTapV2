@@ -1,0 +1,25 @@
+All rights reserved.
+
+Copyright (c) 2026 the MagneTap authors.
+
+This software is published for reference. No permission is granted to copy,
+modify, distribute, or use it, in whole or in part, without written permission
+from the copyright holder.
+
+----
+
+THIS IS A PLACEHOLDER, AND IT IS DELIBERATELY THE RESTRICTIVE ONE.
+
+Picking a licence is a business decision, not an engineering one, and the common
+default is the wrong one here. MIT or Apache-2.0 would let anyone reskin this
+game and ship it to the same stores you would -- for a game you may want to sell,
+that is usually not what you want, and it cannot be undone for code already
+published under it.
+
+"All rights reserved" is reversible: you can always relicense more permissively
+later, but you cannot claw back a permissive licence someone has already relied
+on. So this starts closed.
+
+Replace this file once you have decided. If you want the code open but the game
+protected, a common split is a permissive licence on the simulation package and
+this notice on the art, audio, level design and name.
