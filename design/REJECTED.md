@@ -120,6 +120,49 @@ score counter yields a number that recruits nobody. Since the goal is reach and
 the share artifact is the only distribution this project has, unbounded runs were
 not survivable regardless of the twitch question.
 
+## Presentation and pacing
+
+**Drawing the outcome of a release (the ring/cross marker).** M1 drew the flight
+and terminated it on a marker saying whether that release caught an anchor or
+killed you. It was built to answer "you cannot judge a trade whose landing you
+cannot see", and it does answer that -- but it also hands the player the answer.
+
+Owner played it: **"boring and not something I find wanting to continue to
+play."** Measured immediately afterwards, on 9 swings across 8 seeds:
+
+| measurement | result |
+| --- | --- |
+| share of the arc where a release catches something | **42%** |
+| distinct anchors reachable per swing | 1.67 |
+| window on the NEAREST anchor | ~95 frames |
+| window on the FURTHER anchor | **3-29 frames** |
+| height gained by taking the further one | **19.3 units mean** |
+| swings where the further anchor has the narrower window | **5 of 5** |
+
+**The mechanic is not flat. The presentation flattened it.** There is a real
+exclusivity tradeoff sitting in the physics -- a safe catch with a 95-frame
+window, or a greedy one worth ~19 units more through a window 10-30x narrower,
+and taking one forecloses the other. That is the tradeoff-by-construction shape
+`game-design-review` says is the only one that survived its gates in the
+predecessor.
+
+Three things destroyed it, in order of severity:
+
+1. **The window narrowness WAS the price, and untimed play refunds it.** A
+   3-frame window is frightening under a clock and free when you can scrub the
+   arc at leisure. Dropping real-time did not merely remove arousal; in this
+   mechanic it removed the entire cost of greed.
+2. **The outcome marker converts judgement into lookup.** With the answer drawn,
+   optimal play is: scrub until a ring appears, let go. 42% of the arc satisfies
+   that, so it always succeeds and never requires reading anything.
+3. **Nothing prices the safe option.** `ANCHOR_BUDGET` binds on one seed in five,
+   so spending an extra anchor on the easy catch costs nothing. Greed with no
+   downside, which is `PREDECESSOR.md` A3 arriving again in a new costume.
+
+Reopening the outcome marker as drawn would need a reason to believe the player
+can judge reachability without it. Showing the ARC without the verdict is not
+the same proposal and is not rejected here.
+
 ## Teaching and onboarding
 
 *(nothing yet)*
