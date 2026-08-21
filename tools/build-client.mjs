@@ -62,8 +62,25 @@ mkdirSync(join(root, "dist"), { recursive: true });
 const outFile = join(root, "dist/latchline.html");
 writeFileSync(outFile, html);
 
+/*
+ * A second, body-only variant.
+ *
+ * Some hosts wrap the page in their own document skeleton and reject a nested
+ * <html>/<head>/<body>. Emitting the same bundle without them costs nothing and
+ * keeps ONE source of truth -- the alternative is a hand-maintained copy of the
+ * game that drifts from the real build, which is exactly how a demo ends up
+ * being a different program from the thing that was tested.
+ */
+const inner = html
+  .replace(/^[\s\S]*?<body>/, "")
+  .replace(/<\/body>[\s\S]*$/, "")
+  .trim();
+const headBits = html.match(/<style>[\s\S]*?<\/style>/)[0];
+const titleBit = html.match(/<title>[\s\S]*?<\/title>/)[0];
+writeFileSync(join(root, "dist/latchline.embed.html"), `${titleBit}\n${headBits}\n${inner}`);
+
 const kb = (Buffer.byteLength(html) / 1024).toFixed(1);
-console.log(`build:client ok -- dist/latchline.html, ${kb} KB, ${declared.size} bindings, no external requests`);
+console.log(`build:client ok -- dist/latchline.html + .embed.html, ${kb} KB, ${declared.size} bindings, no external requests`);
 
 // The whole point is that it is self-contained. Assert it.
 const external = html.match(/(src|href)\s*=\s*"(?!#)(https?:|\/\/)/g);

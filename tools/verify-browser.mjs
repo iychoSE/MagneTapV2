@@ -179,6 +179,25 @@ for (const vp of VIEWPORTS) {
   if (!btn || btn.height < 46) fail(`the button clears the touch floor @ ${vp.name}`, `${btn ? btn.height : "none"}px < 46`);
   else pass(`the button clears the touch floor @ ${vp.name}`, `${btn.height.toFixed(0)}px`);
 
+  /*
+   * The primary control must READ as the primary one.
+   *
+   * A project ancestor shipped a primary button narrower than its secondary,
+   * past a fully green suite, because nothing measured the rendered boxes
+   * against each other. Checking only that each clears the touch floor cannot
+   * catch it -- both did.
+   */
+  const fresh = await page.locator("#fresh").boundingBox();
+  if (!fresh || fresh.height < 46) {
+    fail(`the secondary button clears the touch floor @ ${vp.name}`, `${fresh ? fresh.height : "none"}px < 46`);
+  } else if (btn.width < fresh.width) {
+    fail(`the primary control reads as primary @ ${vp.name}`,
+      `"Go again" is ${btn.width.toFixed(0)}px, narrower than "New course" at ${fresh.width.toFixed(0)}px`);
+  } else {
+    pass(`the primary control reads as primary @ ${vp.name}`,
+      `${btn.width.toFixed(0)}px vs ${fresh.width.toFixed(0)}px`);
+  }
+
   // --- no horizontal scroll at any height ---
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (overflow > 0) fail(`no horizontal overflow @ ${vp.name}`, `${overflow}px`);

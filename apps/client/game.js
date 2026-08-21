@@ -202,6 +202,8 @@ function endRun() {
   showOver(d);
 }
 
+/** Same course, fresh attempt. Unlimited retries are the design -- a skill game
+ *  scored on one attempt measures variance rather than skill. */
 function newAttempt() {
   events = [];
   attempt++;
@@ -209,6 +211,14 @@ function newAttempt() {
   sim = advanceToDecision();
   document.getElementById("over").hidden = true;
   buildFutures();
+}
+
+/** A different course. Practice, not the daily -- see BRIEF on the archive. */
+function newCourse() {
+  seed = (Math.floor(Math.random() * 0xffffffff) >>> 0);
+  attempt = 0;
+  best = 0;
+  newAttempt();
 }
 
 // --- input ------------------------------------------------------------------
@@ -469,6 +479,7 @@ function drawHud() {
 function showOver(d) {
   const el = document.getElementById("over");
   document.getElementById("dist").textContent = `${d}m`;
+  document.getElementById("courseid").textContent = `COURSE ${seed.toString(36).toUpperCase()}`;
   document.getElementById("sub").textContent =
     d >= best ? `best so far · ${ANCHOR_BUDGET - anchorsLeft(sim)} anchors`
               : `${best - d}m short of your best`;
@@ -476,6 +487,7 @@ function showOver(d) {
 }
 
 document.getElementById("again").addEventListener("click", newAttempt);
+document.getElementById("fresh").addEventListener("click", newCourse);
 
 // --- boot -------------------------------------------------------------------
 window.addEventListener("resize", () => { resize(); });
