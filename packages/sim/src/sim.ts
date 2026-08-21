@@ -140,21 +140,24 @@ function candidateRange(y: number): { lo: number; hi: number } {
  *   - not already spent this run
  *   - and the run still has anchors left in its budget
  *
+ * SELECTION IS A SEPARATE, PURE QUERY (`latchTargetAt`) so the client can ask
+ * "what would a press catch here?" without simulating a press and without
+ * carrying its own copy of the rule. Same reason `ballisticStep` was extracted:
+ * a second implementation of an eligibility rule is a second chance to disagree.
+ *
  * NEAREST WINS; TIES BREAK BY ASCENDING INDEX. The tie-break is not decoration:
  * a tie resolved by iteration order is a replay divergence that shows up in one
  * run in a thousand, on someone else's machine, and cannot be reproduced.
  */
-function tryLatch(s: SimState): void {
+export function latchTargetAt(s: SimState): number {
   // Out of budget: the hook is spent for the rest of the run. Holding does
   // nothing from here, which is the intended feeling -- you committed your
   // anchors and now you are living with the arc you chose.
-  if (s.latches >= ANCHOR_BUDGET) return;
+  if (s.latches >= ANCHOR_BUDGET) return -1;
 
   const { lo, hi } = candidateRange(s.y);
   let bestIndex = -1;
   let bestD2 = 0;
-  let bestDx = 0;
-  let bestDy = 0;
 
   for (let i = lo; i <= hi; i++) {
     if (s.spent.has(i)) continue;
@@ -166,11 +169,20 @@ function tryLatch(s: SimState): void {
     if (d2 > LATCH_RANGE * LATCH_RANGE) continue;
     // Strictly-less keeps the LOWEST index on an exact tie.
     if (bestIndex < 0 || d2 < bestD2) {
-      bestIndex = i; bestD2 = d2; bestDx = dx; bestDy = dy;
+      bestIndex = i; bestD2 = d2;
     }
   }
+  return bestIndex;
+}
 
+function tryLatch(s: SimState): void {
+  const bestIndex = latchTargetAt(s);
   if (bestIndex < 0) return;
+
+  const target = anchorAt(s.seed, bestIndex);
+  const bestDx = s.x - target.x;
+  const bestDy = s.y - target.y;
+  const bestD2 = bestDx * bestDx + bestDy * bestDy;
 
   let r = sqrt(bestD2);
   if (r < MIN_LATCH_RADIUS) r = MIN_LATCH_RADIUS;

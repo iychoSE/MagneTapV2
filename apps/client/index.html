@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Latchline</title>
+<style>
+  /* Portrait, one thumb, whole screen. The canvas IS the input surface, so
+     nothing chrome-like may sit inside it during a run -- see GUARDRAILS 3. */
+  html,body{margin:0;height:100%;background:#0B1016;color:#F2F6F8;overscroll-behavior:none}
+  body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;-webkit-font-smoothing:antialiased}
+  #c{display:block;width:100vw;height:100dvh;touch-action:none;-webkit-user-select:none;user-select:none}
+
+  #over{position:fixed;inset:0;display:grid;place-items:center;
+        background:rgba(11,16,22,.92);padding:24px}
+  #over[hidden]{display:none}
+  .card{text-align:center;max-width:22rem}
+  #dist{font-size:clamp(44px,14vw,72px);font-weight:700;line-height:1;letter-spacing:-.03em;margin:0}
+  #sub{color:#7C8B98;font-size:15px;margin:12px 0 28px}
+  button{font:inherit;font-size:17px;font-weight:600;color:#0B1016;background:#F2F6F8;
+         border:0;border-radius:10px;padding:0 28px;cursor:pointer;
+         /* Research floor is ~9.2mm for a sub-4% error rate; this clears it and
+            grows with the text size rather than being pinned in px. */
+         min-height:max(46px,3.2em)}
+  button:focus-visible{outline:3px solid #E08A3C;outline-offset:3px}
+
+  #hint{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));
+        text-align:center;color:#7C8B98;font-size:13px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<p id="hint">drag to choose · let go to commit</p>
+<div id="over" hidden>
+  <div class="card">
+    <p id="dist">0m</p>
+    <p id="sub"></p>
+    <button id="again" type="button">Go again</button>
+  </div>
+</div>
+<script type="module" src="./bundle.js"></script>
+</body>
+</html>
